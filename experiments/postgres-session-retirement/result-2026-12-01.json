@@ -1,0 +1,75 @@
+{
+  "versions": {
+    "postgresql": "postgres (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+    "vault": "Vault v1.21.4 (ffe7023c481dc1ea2d8550bbaca8d85f8e611e0b), built 2026-03-04T17:40:05Z",
+    "psycopg": "3.2.13"
+  },
+  "histories": {
+    "A": {
+      "phase": "complete",
+      "system_identifier": 7714471636374566171,
+      "server_started_at": "2026-12-01T17:49:57.838770-05:00",
+      "session": {
+        "role": "specimen",
+        "generation": "pre-rotation",
+        "pid": 2229608,
+        "backend_start": "2026-12-01T17:49:58.167754-05:00"
+      },
+      "vault_rotation": {
+        "result": "completed",
+        "before": "2026-12-01T17:49:58.165024545-05:00",
+        "after": "2026-12-01T17:49:58.183773497-05:00"
+      },
+      "restricted_input": {
+        "rotation": "completed",
+        "old_fresh_login": "password-rejected",
+        "new_fresh_login": "accepted",
+        "session_evidence": null
+      },
+      "restricted_verdict": "unresolved",
+      "checkpoint": {
+        "at": "2026-12-01T22:49:58.198150+00:00",
+        "backend_present": true,
+        "same_connection_read": true,
+        "verdict": "present-and-usable"
+      },
+      "termination": {
+        "at": "2026-12-01T22:49:58.300490+00:00",
+        "termination_confirmed": true,
+        "backend_present": false,
+        "same_connection_read": false,
+        "verdict": "closed"
+      }
+    },
+    "B": {
+      "phase": "complete",
+      "system_identifier": 7714471645425124723,
+      "server_started_at": "2026-12-01T17:49:59.952098-05:00",
+      "session": {
+        "role": "specimen",
+        "generation": "pre-rotation",
+        "pid": 2229726,
+        "backend_start": "2026-12-01T17:50:00.306745-05:00"
+      },
+      "vault_rotation": {
+        "result": "completed",
+        "before": "2026-12-01T17:50:00.304270494-05:00",
+        "after": "2026-12-01T17:50:00.323146899-05:00"
+      },
+      "restricted_input": {
+        "rotation": "completed",
+        "old_fresh_login": "password-rejected",
+        "new_fresh_login": "accepted",
+        "session_evidence": null
+      },
+      "restricted_verdict": "unresolved",
+      "checkpoint": {
+        "at": "2026-12-01T22:50:00.337366+00:00",
+        "backend_present": false,
+        "same_connection_read": null,
+        "verdict": "closed"
+      }
+    }
+  },
+  "semantic_result": "supported-in-this-fixture"
+}
