@@ -1,0 +1,84 @@
+{
+  "live_specimen_regressions": {
+    "composition": true,
+    "postgres-session-retirement": "supported-in-this-fixture",
+    "restoration": true
+  },
+  "postgresql": 160015,
+  "python": "3.12.3",
+  "redis": "7.0.15",
+  "result": "passed",
+  "results": {
+    "authorization": {
+      "changed_guard_epoch": "failed",
+      "observer_cli_denied": true,
+      "observer_denied_by_pg": true,
+      "probe_cannot_read_correction_config": true,
+      "wrong_generation_rejected": true
+    },
+    "composition": {
+      "both": "closed",
+      "both_actual_read": null,
+      "either": "unresolved",
+      "either_actual_read": 42,
+      "equal_partial_gate_evidence": true,
+      "redis_command_denial": true
+    },
+    "machine_correction": "accepted-and-observed-effective",
+    "metrics_projection": true,
+    "restart": {
+      "after_verification": "observed-effective",
+      "before_restart": "dispatching",
+      "native_requests": 1,
+      "recovery": "unresolved",
+      "retained_read": false
+    },
+    "restoration": {
+      "consumer_only": {
+        "c0_effect": false,
+        "consumer_effect": false
+      },
+      "current_twin_legitimacy": "current",
+      "enforcer_only": {
+        "c0_effect": true,
+        "consumer_effect": false
+      },
+      "equal_restricted_assessment": true,
+      "restricted_legitimacy": "unresolved",
+      "revoked_legitimacy": "invalid",
+      "shared_consumer_effect": true,
+      "shared_effective": "exercisable"
+    },
+    "rotation": {
+      "old_login_accepted": false,
+      "retained_effect": true,
+      "vault_audit": true
+    },
+    "stale": "unresolved",
+    "synthetic_credentials_absent_from_ledger": true,
+    "wrong_instance": "unresolved"
+  },
+  "schema": "authority.lab-result.v1",
+  "services": {
+    "postgresql": {
+      "pid": 22,
+      "uid": 21001
+    },
+    "redis": {
+      "pid": 49,
+      "uid": 21003
+    },
+    "vault": {
+      "pid": 31,
+      "uid": 21002
+    }
+  },
+  "sqlite": "3.45.1",
+  "vault": "Vault v1.21.4 (ffe7023c481dc1ea2d8550bbaca8d85f8e611e0b), built 2026-03-04T17:40:05Z",
+  "worker_uids": {
+    "correction": 21006,
+    "issuer": 21007,
+    "observer": 21004,
+    "probe": 21005
+  }
+}

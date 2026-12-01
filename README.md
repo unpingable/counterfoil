@@ -142,3 +142,7 @@ Publish the experimental apparatus, findings, and semantic model independently o
 Defer productization, naming, backend proliferation, and deeper integration until the experiment demonstrates concrete value.
 
 **The objective is not to build a better place to keep secrets. It is to determine what can actually be known about the authority those secrets represent.**
+
+## Operational increment
+
+See the [operator runbook](docs/operator.md) for the install, configuration and reconciliation workflow, and the [operational findings](docs/implementation-findings.md) for evidence and limitations.

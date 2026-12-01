@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "authority-reconciler"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+workers = ["psycopg[binary]==3.2.13", "redis==5.2.1"]
+
+[project.scripts]
+authority = "reconciler.cli:main"
+authority-worker = "reconciler.worker:main"
+
+[tool.setuptools]
+packages = ["reconciler"]

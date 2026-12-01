@@ -1,0 +1,26 @@
+# Operational increment evidence
+
+The [lab driver](../deploy/lab.py) exercises the independently installed service boundaries with synthetic credentials. PostgreSQL, Vault, and Redis run with different Linux UIDs. The observer, active probe, correction worker, and issuer have separate identities. The controller is a trusted test orchestrator in one container. Its authority to set up and fault the fixture is outside the worker plane.
+
+The retained [redacted result](operational-result.json) covers the following workflow:
+
+| Operator question | Evidence in the lab |
+|---|---|
+| Did password rotation retire the old session? | Native Vault audit showed completed rotation. Explicit old-password authentication failed. The existing PostgreSQL session still read the marker. |
+| Who can correct it? | The observer was denied at both the CLI policy and database function. The probe identity could not read the correction config. The independently scoped native guard refused the proposed action after an epoch change. |
+| What survives response loss? | The native worker accepted one termination. The orchestrator was killed before receiving the result. Restart recovered the durable dispatch as unresolved, refused to replay it, and recorded closure after a separate observer found the target gone. A direct query on the retained connection independently failed. |
+| Does machine remediation work? | A separate preauthorized correction scope terminated a second retained session. PostgreSQL accepted the request, an observer confirmed closure and a later cycle declined to send it again. |
+| What do the PostgreSQL and Redis facts establish together? | The operation returned one marker through either native route. In the conjunctive configuration its marker was released only after both routes succeeded. After PostgreSQL closure and with Redis evidence omitted, the same facts yielded unresolved for the alternative paths and closed for the conjunction. The live Redis read still succeeded, and later native Redis ACL denial prevented it. |
+| Can a rollback revive acceptance? | The test restored consumer credential material, a native PostgreSQL verifier, and a copied SQLite ledger individually or together. The enforcer-only and shared restores made C0 usable. The witness-free presentation was equivalent to the genuine pre-rotation current twin. The independently maintained issuer document showed that the shared restore remained invalid. |
+| Can the operator trust all reports? | Expired and wrong-instance reports left the verdict unresolved. The worker rejected a wrong-generation request. Unit tests additionally exercised contradictory sources, missing preflight, scope mismatch and issuer expiration. |
+| What can Constellation consume? | The populated ledger produced the `authority.assessment.v1` JSON and Prometheus gauges without invoking correction. |
+
+The earlier Vault/PostgreSQL, composition and restoration specimens run as part of the same lab command. The new lab uses native services and process identities. Its route entry point and issuer are still controlled by the lab, not a deployed user service.
+
+## Baseline and outstanding work
+
+Native Vault audit, PostgreSQL authentication and backend inspection, Redis ACL and direct reads, and independent issuer evidence remain the truth sources. A manual runbook can execute all the native checks and guard calls. The reconciler joins each outcome to a scoped declaration, calculates the path verdict, preserves ambiguous action state across process death, and provides the same assessment to a machine consumer. The operational costs are declaring complete paths, assigning workload-specific session provenance, provisioning workers, maintaining issuer evidence, and keeping native guard epochs aligned. This run establishes workflow behavior. It gives no evidence that automation reduces operator effort across a production estate.
+
+This implementation uses fresh samples. It has no consistent distributed snapshot, live topology discovery, or automatic grant restoration. PostgreSQL intent updates can be serialized, while the native PID signaling limitation in the [runbook](operator.md) still applies. The restart test covers orchestrator loss, not independent rollback of the remote corrective worker or its receipt table. The installer and transport support distinct hosts, while this run used distinct UIDs on one disposable host. Expanding to a multi-host partition campaign and stronger backend-specific fencing are follow-up work. General settlement stays with its independently authorized owner.
+
+Reconciliation and restoration transitions are covered by deterministic runtime controls and small executable inference tests. A bounded path model suffices for the tested topology. It does not cover hidden routes, Byzantine workers, concurrent authority transitions, or escrow expiry races outside the sampled scope. The repository owner decides whether to admit the implementation to a wider trial and owns the retained redacted evidence.
