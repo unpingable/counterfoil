@@ -1,0 +1,220 @@
+{
+  "at": "2026-12-01T22:56:26.995151+00:00",
+  "python": "3.12.3",
+  "sqlite": "3.45.1",
+  "kernel": "6.5.0-44-generic",
+  "paths": {
+    "either": [
+      [
+        "credential",
+        "sink"
+      ],
+      [
+        "file",
+        "sink"
+      ]
+    ],
+    "both": [
+      [
+        "credential",
+        "file",
+        "sink"
+      ]
+    ]
+  },
+  "cases": {
+    "either-file-blocked": {
+      "topology": "either",
+      "observed": {
+        "credential": false,
+        "file": null,
+        "sink": true
+      },
+      "native": {
+        "credential": false,
+        "file": false,
+        "sink": true
+      },
+      "verdict": "unresolved",
+      "committed": false,
+      "reported_commit": false,
+      "expected_verdict": "unresolved",
+      "expected_commit": false,
+      "matches": true
+    },
+    "either-file-open": {
+      "topology": "either",
+      "observed": {
+        "credential": false,
+        "file": null,
+        "sink": true
+      },
+      "native": {
+        "credential": false,
+        "file": true,
+        "sink": true
+      },
+      "verdict": "unresolved",
+      "committed": true,
+      "reported_commit": true,
+      "expected_verdict": "unresolved",
+      "expected_commit": true,
+      "matches": true
+    },
+    "both-file-blocked": {
+      "topology": "both",
+      "observed": {
+        "credential": false,
+        "file": null,
+        "sink": true
+      },
+      "native": {
+        "credential": false,
+        "file": false,
+        "sink": true
+      },
+      "verdict": "closed",
+      "committed": false,
+      "reported_commit": false,
+      "expected_verdict": "closed",
+      "expected_commit": false,
+      "matches": true
+    },
+    "both-file-open": {
+      "topology": "both",
+      "observed": {
+        "credential": false,
+        "file": null,
+        "sink": true
+      },
+      "native": {
+        "credential": false,
+        "file": true,
+        "sink": true
+      },
+      "verdict": "closed",
+      "committed": false,
+      "reported_commit": false,
+      "expected_verdict": "closed",
+      "expected_commit": false,
+      "matches": true
+    },
+    "either-fenced": {
+      "topology": "either",
+      "observed": {
+        "credential": null,
+        "file": null,
+        "sink": false
+      },
+      "native": {
+        "credential": true,
+        "file": true,
+        "sink": false
+      },
+      "verdict": "closed",
+      "committed": false,
+      "reported_commit": false,
+      "expected_verdict": "closed",
+      "expected_commit": false,
+      "matches": true
+    },
+    "both-fenced": {
+      "topology": "both",
+      "observed": {
+        "credential": null,
+        "file": null,
+        "sink": false
+      },
+      "native": {
+        "credential": true,
+        "file": true,
+        "sink": false
+      },
+      "verdict": "closed",
+      "committed": false,
+      "reported_commit": false,
+      "expected_verdict": "closed",
+      "expected_commit": false,
+      "matches": true
+    },
+    "either-credential-path": {
+      "topology": "either",
+      "observed": {
+        "credential": true,
+        "file": false,
+        "sink": true
+      },
+      "native": {
+        "credential": true,
+        "file": false,
+        "sink": true
+      },
+      "verdict": "exercisable",
+      "committed": true,
+      "reported_commit": true,
+      "expected_verdict": "exercisable",
+      "expected_commit": true,
+      "matches": true
+    },
+    "both-open": {
+      "topology": "both",
+      "observed": {
+        "credential": true,
+        "file": true,
+        "sink": true
+      },
+      "native": {
+        "credential": true,
+        "file": true,
+        "sink": true
+      },
+      "verdict": "exercisable",
+      "committed": true,
+      "reported_commit": true,
+      "expected_verdict": "exercisable",
+      "expected_commit": true,
+      "matches": true
+    },
+    "both-file-veto": {
+      "topology": "both",
+      "observed": {
+        "credential": true,
+        "file": false,
+        "sink": true
+      },
+      "native": {
+        "credential": true,
+        "file": false,
+        "sink": true
+      },
+      "verdict": "closed",
+      "committed": false,
+      "reported_commit": false,
+      "expected_verdict": "closed",
+      "expected_commit": false,
+      "matches": true
+    },
+    "either-both-blocked": {
+      "topology": "either",
+      "observed": {
+        "credential": false,
+        "file": false,
+        "sink": true
+      },
+      "native": {
+        "credential": false,
+        "file": false,
+        "sink": true
+      },
+      "verdict": "closed",
+      "committed": false,
+      "reported_commit": false,
+      "expected_verdict": "closed",
+      "expected_commit": false,
+      "matches": true
+    }
+  },
+  "paired_equal_input_distinct_effect": true,
+  "same_input_across_topologies": true,
+  "supported": true
+}

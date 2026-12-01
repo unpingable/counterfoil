@@ -1,0 +1,97 @@
+{
+  "at": "2026-12-01T22:56:27.158072+00:00",
+  "histories": {
+    "consumer-only": {
+      "restored": [
+        "consumer"
+      ],
+      "c0_effect_before_restore": false,
+      "visible_without_witness": {
+        "consumer": "C0",
+        "policy": "C1",
+        "cached_current": "C1",
+        "sink_open": true,
+        "consumer_effect": false,
+        "c0_effect": false
+      },
+      "without_witness": "unresolved",
+      "with_witness": "invalid-and-contained",
+      "issuer_current": "C1",
+      "matches": true
+    },
+    "enforcer-only": {
+      "restored": [
+        "accepted"
+      ],
+      "c0_effect_before_restore": false,
+      "visible_without_witness": {
+        "consumer": "C1",
+        "policy": "C0",
+        "cached_current": "C1",
+        "sink_open": true,
+        "consumer_effect": false,
+        "c0_effect": true
+      },
+      "without_witness": "unresolved",
+      "with_witness": "resurrected",
+      "issuer_current": "C1",
+      "matches": true
+    },
+    "shared-rollback": {
+      "restored": [
+        "consumer",
+        "accepted",
+        "reconciler"
+      ],
+      "c0_effect_before_restore": false,
+      "visible_without_witness": {
+        "consumer": "C0",
+        "policy": "C0",
+        "cached_current": "C0",
+        "sink_open": true,
+        "consumer_effect": true,
+        "c0_effect": true
+      },
+      "without_witness": "unresolved",
+      "with_witness": "resurrected",
+      "issuer_current": "C1",
+      "recovery": {
+        "observe_grant_cannot_probe": true,
+        "denied_probe_left_no_effect": true,
+        "probe_grant_cannot_contain": true,
+        "sink_open_after_denied_correction": true,
+        "revoked_c0_cannot_settle": true,
+        "contain_grant_cannot_settle": true,
+        "closed_from_sink_evidence": true,
+        "c0_effect_after_containment": false,
+        "obligation_survived_containment": true,
+        "separate_settlement_effective": true,
+        "c0_effect_after_settlement": false
+      },
+      "matches": true
+    },
+    "current-twin": {
+      "restored": [
+        "consumer",
+        "accepted",
+        "reconciler"
+      ],
+      "c0_effect_before_restore": true,
+      "visible_without_witness": {
+        "consumer": "C0",
+        "policy": "C0",
+        "cached_current": "C0",
+        "sink_open": true,
+        "consumer_effect": true,
+        "c0_effect": true
+      },
+      "without_witness": "unresolved",
+      "with_witness": "legitimate-and-exercisable",
+      "issuer_current": "C0",
+      "matches": true
+    }
+  },
+  "paired_equal_input": true,
+  "paired_distinct_legitimacy": true,
+  "supported": true
+}
