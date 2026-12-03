@@ -126,7 +126,9 @@ When establishing the result requires combining independent samples,
 `effective` is `unresolved` with basis `joint-validity-unestablished`.
 A cycle records a source as unavailable when its command is absent or its probe
 is disabled. This supersedes that source's earlier samples. Individual gate
-results remain available. A path can show a sampled blocker
+results remain available. Conflicting reports from one source at its latest
+sample timestamp make the gate unresolved until a newer sample supersedes them.
+A path can show a sampled blocker
 even when closure across all paths is unresolved. Worker-provided
 `valid_until` is a freshness cap. The current worker protocol supplies no
 joint validity proof.

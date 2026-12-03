@@ -81,6 +81,18 @@ class EvidenceTest(unittest.TestCase):
         self.assertEqual(result["effective"], "unresolved")
         self.assertEqual(result["gates"]["session"]["sources"]["observer"], "unavailable")
 
+    def test_conflicting_same_source_timestamp_is_order_independent(self):
+        opened = report(state=True)
+        blocked = report()
+        for samples in ([opened, blocked], [blocked, opened]):
+            result = assess(spec(), samples, 105)
+            self.assertEqual(result["effective"], "unresolved")
+            self.assertEqual(result["gates"]["session"]["sources"]["observer"],
+                             "conflicting-same-time")
+        self.assertEqual(assess(spec(), [opened, opened], 105)["effective"], "exercisable")
+        self.assertEqual(assess(spec(), [opened, blocked, report(observed_at=103)], 105)["effective"],
+                         "closed")
+
     def test_history_and_intent_survive_reopen(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "test.db"

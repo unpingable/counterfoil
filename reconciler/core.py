@@ -147,14 +147,19 @@ def _valid_until(expiry, now):
 def gate_evidence(spec, gate, reports, now):
     rule = spec["gates"][gate]
     latest = {}
+    conflicts = set()
     for report in reports:
         source = report.get("source")
         if report.get("gate") != gate or source not in rule["sources"]:
             continue
         at = report.get("observed_at")
         if isinstance(at, (int, float)) and math.isfinite(at):
-            if source not in latest or at >= latest[source]["observed_at"]:
+            previous = latest.get(source)
+            if previous is None or at > previous["observed_at"]:
                 latest[source] = report
+                conflicts.discard(source)
+            elif at == previous["observed_at"] and report != previous:
+                conflicts.add(source)
 
     signals = []
     traces = {}
@@ -162,6 +167,8 @@ def gate_evidence(spec, gate, reports, now):
         report = latest.get(source)
         if report is None:
             traces[source] = "missing"
+        elif source in conflicts:
+            traces[source] = "conflicting-same-time"
         elif any(report.get(k) != spec[k] for k in KEY_FIELDS):
             traces[source] = "wrong-authority-key"
         elif report.get("instance") != rule["instance"]:
@@ -177,7 +184,7 @@ def gate_evidence(spec, gate, reports, now):
         else:
             traces[source] = "open" if report["state"] else "blocked"
             signals.append(report["state"])
-    if len(set(signals)) > 1:
+    if conflicts or len(set(signals)) > 1:
         return {"state": None, "reason": "contradiction", "sources": traces}
     return {"state": signals[0] if signals else None,
             "reason": "established" if signals else "insufficient-evidence", "sources": traces}
