@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: Apache-2.0
 -- Install in the target database as a dedicated administrator.
 -- Explicit grants shown in the runbook are required after installation.
 BEGIN;

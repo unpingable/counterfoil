@@ -136,6 +136,12 @@ PY
 }
 observe
 verify exercisable clear
+redis-cli -p 16379 ACL SETUSER reader -get >/dev/null
+observe
+verify closed AuthorityObservationDivergence
+redis-cli -p 16379 ACL SETUSER reader +get >/dev/null
+observe
+verify exercisable clear
 redis-cli -p 16379 shutdown nosave
 observe
 verify unresolved AuthorityObservationUnresolved

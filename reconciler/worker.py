@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Trusted one-shot adapter for a dedicated observation, probe or correction identity."""
 
 import argparse
@@ -226,7 +227,7 @@ def main():
         return 0
     except Exception as error:
         # Backend errors may contain DSNs or login values.
-        print(f"authority-worker: {type(error).__name__}", file=sys.stderr)
+        print(f"{parser.prog}: {type(error).__name__}", file=sys.stderr)
         return 2
 
 

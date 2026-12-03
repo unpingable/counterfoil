@@ -9,6 +9,14 @@ groups:
           and on(job,instance) (time() - authority_reconciler_assessment_generated_timestamp_seconds{authority_projection="enabled"} >= -5)
         annotations:
           summary: "Authority assessment is unresolved for {{ $labels.grant }}/{{ $labels.generation }}"
+      - alert: AuthorityObservationDivergence
+        expr: |
+          authority_reconciler_attention_state{authority_projection="enabled",state="divergence"} == 1
+          and on(job,instance) (up{authority_projection="enabled"} == 1)
+          and on(job,instance) (time() - authority_reconciler_assessment_generated_timestamp_seconds{authority_projection="enabled"} < 120)
+          and on(job,instance) (time() - authority_reconciler_assessment_generated_timestamp_seconds{authority_projection="enabled"} >= -5)
+        annotations:
+          summary: "Sampled authority diverges from intent or legitimacy for {{ $labels.grant }}/{{ $labels.generation }}"
       - alert: AuthorityProjectionStale
         expr: |
           (

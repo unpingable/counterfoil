@@ -1,6 +1,6 @@
-# Operating the authority reconciler
+# Operating Counterfoil
 
-The reconciler records an operator's intended authority and compares it with scoped evidence from existing infrastructure. The initial controls cover PostgreSQL sessions and password-authentication probes, Vault rotation audit events, Redis ACL policy and scoped GET probes, and an external issuer witness. The implementation supports PostgreSQL session termination through a guarded native function.
+Counterfoil records an operator's intended authority and compares it with scoped evidence from existing infrastructure. The initial controls cover PostgreSQL sessions and password-authentication probes, Vault rotation audit events, Redis ACL policy and scoped GET probes, and an external issuer witness. The implementation supports PostgreSQL session termination through a guarded native function.
 
 ## Install and qualify
 
@@ -9,8 +9,8 @@ Use Linux with Python 3.12 or later. Install in a dedicated environment:
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install '.[workers]'
-.venv/bin/authority --help
-.venv/bin/authority-worker --help
+.venv/bin/counterfoil --help
+.venv/bin/counterfoil-worker --help
 ```
 
 The orchestrator can be installed with `pip install .` when the workers are deployed elsewhere. Give the orchestration account a private directory for its SQLite file and lock. Give each worker identity read access only to its own configuration and the credentials or audit records it uses. Backend credentials, bearer material, and credential verifiers belong in those private locations, with filesystem or existing custody controls. Declarations, ledger entries and exports carry names and observations. Use TLS or authenticated private transports for a split deployment. The Docker recipe below uses only container loopback.
@@ -72,7 +72,7 @@ For independent legitimacy, add an `issuer_gate` outside the operation paths. A 
 
 ## Configure worker commands
 
-An orchestrator config has `sources` keyed by source name. Each source contains an `argv` array for its trusted command. Set `"probe": true` on active probe sources. The command accepts a bounded JSON request on stdin and emits one JSON reply. Configure it as `authority-worker /protected/config.json` under the assigned service identity, using a local service launcher or a fixed SSH forced command. For SSH, pin the host key, use a dedicated identity with forwarding and PTY disabled, and keep corrective credentials unavailable to observers. Treat the orchestrator configuration and its command paths as trusted local code.
+An orchestrator config has `sources` keyed by source name. Each source contains an `argv` array for its trusted command. Set `"probe": true` on active probe sources. The command accepts a bounded JSON request on stdin and emits one JSON reply. Configure it as `counterfoil-worker /protected/config.json` under the assigned service identity, using a local service launcher or a fixed SSH forced command. For SSH, pin the host key, use a dedicated identity with forwarding and PTY disabled, and keep corrective credentials unavailable to observers. Treat the orchestrator configuration and its command paths as trusted local code.
 
 Each worker config has `source`, `mode`, `kind`, a `backend` object, and an `allow` list. An allowed gate binding contains the four authority key fields, `gate`, `instance`, and the exact `target` object. Copy those values from your declaration. An issuer gate without an explicit target uses `{}`. Supported combinations:
 
@@ -95,15 +95,15 @@ For a correction-enabled orchestrator config, add a `correction` object with its
 Examples assume `STATE` is a private SQLite file, `OBS` is the observation configuration and `FIX` is the separately authorized correction configuration.
 
 ```sh
-authority --db "$STATE" register grant.json
-authority --db "$STATE" --config "$OBS" observe billing-read C0 read-invoice-marker billing-test
-authority --db "$STATE" --config "$OBS" observe billing-read C0 read-invoice-marker billing-test --probe
-authority --db "$STATE" show billing-read C0 read-invoice-marker billing-test
-authority --db "$STATE" history billing-read C0 read-invoice-marker billing-test
-authority --db "$STATE" plan billing-read C0 read-invoice-marker billing-test session
-authority --db "$STATE" --config "$FIX" apply "$ACTION"
-authority --db "$STATE" action "$ACTION"
-authority --db "$STATE" --config "$OBS" verify "$ACTION"
+counterfoil --db "$STATE" register grant.json
+counterfoil --db "$STATE" --config "$OBS" observe billing-read C0 read-invoice-marker billing-test
+counterfoil --db "$STATE" --config "$OBS" observe billing-read C0 read-invoice-marker billing-test --probe
+counterfoil --db "$STATE" show billing-read C0 read-invoice-marker billing-test
+counterfoil --db "$STATE" history billing-read C0 read-invoice-marker billing-test
+counterfoil --db "$STATE" plan billing-read C0 read-invoice-marker billing-test session
+counterfoil --db "$STATE" --config "$FIX" apply "$ACTION"
+counterfoil --db "$STATE" action "$ACTION"
+counterfoil --db "$STATE" --config "$OBS" verify "$ACTION"
 ```
 
 Set `ACTION` to the ID returned by `plan`. Use `--probe` only with separately delegated probe credentials. Use the native Vault control to rotate outside this loop. To register a residual obligation, use `obligation GRANT GENERATION OPERATION SCOPE NAME`. The ledger preserves its pending state across revised declarations. Settlement remains an independently authorized external workflow in this increment.
@@ -139,7 +139,7 @@ The supported interface is the versioned `authority.assessment.v1` JSON returned
 
 ```sh
 tmp=$(mktemp "$TEXTFILE_DIR/authority.XXXXXX")
-if authority --db "$STATE" metrics > "$tmp"; then
+if counterfoil --db "$STATE" metrics > "$tmp"; then
     chmod 0644 "$tmp"
     mv "$tmp" "$TEXTFILE_DIR/authority.prom"
 else
@@ -153,7 +153,7 @@ The [observation alert rules](../deploy/authority-observation.rules.yml) select
 node_exporter scrape targets marked `authority_projection: enabled`. Set that
 target label only where a projection is expected. Keep each `job` and
 `instance` pair unique within the evaluator. The rules distinguish a fresh
-unresolved assessment, a stale or future timestamp, a missing projection on a
+authority divergence, an unresolved assessment, a stale or future timestamp, a missing projection on a
 reachable collector, and a failed scrape. The sample age limit is 120 seconds
 with five seconds of future clock tolerance. Adjust those values if the
 observation and collection intervals require it. Keep monitoring inventory in
@@ -161,7 +161,7 @@ its existing deployment system so a removed scrape target is still detectable.
 
 ### Schedule observation on a disposable Linux host
 
-Install the orchestrator at `/opt/authority/bin/authority` using a virtual environment
+Install the orchestrator at `/opt/authority/bin/counterfoil` using a virtual environment
 at `/opt/authority`. Install [the projection script](../deploy/authority-observe)
 at `/opt/authority/bin/authority-observe` and [the service](../deploy/authority-observe.service)
 and [timer](../deploy/authority-observe.timer) under `/etc/systemd/system`.
@@ -178,7 +178,7 @@ account and installing the files:
 ```sh
 install -d -m 0700 -o authority -g authority /var/lib/authority
 install -d -m 0755 -o authority -g authority /var/lib/authority-metrics
-runuser -u authority -- /opt/authority/bin/authority --db /var/lib/authority/ledger.db register grant.json
+runuser -u authority -- /opt/authority/bin/counterfoil --db /var/lib/authority/ledger.db register grant.json
 systemctl daemon-reload
 systemctl start authority-observe.service
 systemctl enable --now authority-observe.timer
@@ -205,7 +205,7 @@ repeated publication under a user systemd manager with temporary state.
 
 ## Inspect declared impact
 
-Run `authority --db "$STATE" impact billing-db/C0` to traverse reverse
+Run `counterfoil --db "$STATE" impact billing-db/C0` to traverse reverse
 dependency and derivation links from all registered operation/scope records for
 the grant generation. For a traversable link, specify the target's exact
 `grant`, `generation`, `operation`, and `scope` alongside its `relation`

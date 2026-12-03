@@ -1,4 +1,5 @@
-"""Local CLI and machine-readable assessment interface."""
+# SPDX-License-Identifier: Apache-2.0
+"""Counterfoil evidence-scoped authority reconciliation."""
 
 import argparse
 import json
@@ -99,9 +100,9 @@ def main():
     except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as error:
         # Worker diagnostics and secret-bearing configuration are never included here.
         if isinstance(error, ValueError) and type(error) is ValueError:
-            print(f"authority: {error}", file=sys.stderr)
+            print(f"{parser.prog}: {error}", file=sys.stderr)
         else:
-            print(f"authority: {type(error).__name__}", file=sys.stderr)
+            print(f"{parser.prog}: {type(error).__name__}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
         return 130

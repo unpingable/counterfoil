@@ -1,17 +1,27 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "authority-reconciler"
-version = "0.1.0"
+name = "counterfoil"
+version = "0.1.0a1"
+description = "Evidence-scoped authority reconciliation across heterogeneous infrastructure."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
 workers = ["psycopg[binary]==3.2.13", "redis==5.2.1"]
 
+[project.urls]
+Repository = "https://github.com/unpingable/counterfoil"
+Issues = "https://github.com/unpingable/counterfoil/issues"
+
 [project.scripts]
+counterfoil = "reconciler.cli:main"
+counterfoil-worker = "reconciler.worker:main"
 authority = "reconciler.cli:main"
 authority-worker = "reconciler.worker:main"
 

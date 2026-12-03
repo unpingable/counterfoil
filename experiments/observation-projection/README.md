@@ -20,6 +20,8 @@ collector. Disposable Prometheus loads the same alert rules shipped in
 `deploy`. Alertmanager delivers firing events to a loopback webhook, and the
 drill verifies receipt for each injected condition:
 
+- Removing the declared Redis ACL permission reports divergence from active
+  intent. Restoring it clears the alert.
 - Shutting down Redis produces a fresh unresolved assessment. Restarting Redis
   with a new identity leaves the verdict unresolved and reports wrong-instance.
 - Replacing the projection timestamp with an old value fires the stale

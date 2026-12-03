@@ -13,4 +13,4 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 ReadWritePaths=/var/lib/authority-metrics
-ExecStart=/opt/authority/bin/authority-observe /opt/authority/bin/authority /var/lib/authority/ledger.db /etc/authority/observation.json /var/lib/authority-metrics
+ExecStart=/opt/authority/bin/authority-observe /opt/authority/bin/counterfoil /var/lib/authority/ledger.db /etc/authority/observation.json /var/lib/authority-metrics

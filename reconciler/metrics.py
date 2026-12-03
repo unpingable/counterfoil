@@ -12,21 +12,20 @@ def render(assessments, generated_at):
         "# HELP authority_reconciler_assessment_generated_timestamp_seconds Time of assessment projection.",
         "# TYPE authority_reconciler_assessment_generated_timestamp_seconds gauge",
         f"authority_reconciler_assessment_generated_timestamp_seconds {generated_at}",
-        "# HELP authority_reconciler_effective_state One for the operation's assessed effective state.",
-        "# TYPE authority_reconciler_effective_state gauge",
     ]
-    for assessment in assessments:
-        labels = ",".join(f'{field}="{escape(assessment[field])}"' for field in KEY_FIELDS)
-        for state in ("closed", "exercisable", "unresolved"):
-            lines.append(f'authority_reconciler_effective_state{{{labels},state="{state}"}} '
-                         f'{int(assessment["effective"] == state)}')
-    lines.extend([
-        "# HELP authority_reconciler_legitimacy_state One for the scoped current authority assessment.",
-        "# TYPE authority_reconciler_legitimacy_state gauge",
-    ])
-    for assessment in assessments:
-        labels = ",".join(f'{field}="{escape(assessment[field])}"' for field in KEY_FIELDS)
-        for state in ("current", "invalid", "unresolved"):
-            lines.append(f'authority_reconciler_legitimacy_state{{{labels},state="{state}"}} '
-                         f'{int(assessment["legitimacy"] == state)}')
+    families = (
+        ("effective", "One for the operation's assessed effective state.",
+         ("closed", "exercisable", "unresolved")),
+        ("legitimacy", "One for the scoped current authority assessment.",
+         ("current", "invalid", "unresolved")),
+        ("attention", "One for the operator attention state.",
+         ("none", "review", "divergence", "unresolved")),
+    )
+    for field, help_text, states in families:
+        name = f"authority_reconciler_{field}_state"
+        lines.extend([f"# HELP {name} {help_text}", f"# TYPE {name} gauge"])
+        for assessment in assessments:
+            labels = ",".join(f'{key}="{escape(assessment[key])}"' for key in KEY_FIELDS)
+            for state in states:
+                lines.append(f'{name}{{{labels},state="{state}"}} {int(assessment[field] == state)}')
     return "\n".join(lines) + "\n"
