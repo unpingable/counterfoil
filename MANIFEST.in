@@ -1,0 +1,11 @@
+include CONTRIBUTING.md CHANGELOG.md
+recursive-include docs *.md
+include docs/operational-result.json
+recursive-include deploy *.sql *.yml *.service *.timer *.sh *.py
+include deploy/authority-observe deploy/lab.Dockerfile
+recursive-include examples *.json
+recursive-include experiments *.md *.py *.sh
+include experiments/authority-composition/composition-result.json
+include experiments/authority-composition/restoration-result.json
+include experiments/postgres-session-retirement/result-2026-12-01.json
+recursive-include tests *.py

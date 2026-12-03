@@ -1,9 +1,12 @@
 # Five-minute Redis retirement demonstration
 
-From a read-only source checkout, run the disposable fixture in rootless
-Podman. The container downloads Redis and the pinned Python client.
+Use a Linux host with rootless Podman and network access for image and package
+downloads. From a read-only source checkout, run the disposable fixture in
+a container. The commands below start from a fresh checkout.
 
 ```sh
+git clone https://github.com/unpingable/counterfoil.git
+cd counterfoil
 podman run --rm --memory 1g --pids-limit 128 --volume "$PWD:/src:ro" \
     docker.io/library/ubuntu:24.04 bash /src/experiments/redis-lifecycle/run.sh
 ```

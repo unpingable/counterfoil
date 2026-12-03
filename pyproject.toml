@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "counterfoil"
 version = "0.1.0a2"
-description = "Evidence-scoped authority reconciliation across heterogeneous infrastructure."
+description = "Track residual access, credential retirement, and authority across infrastructure systems."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

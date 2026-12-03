@@ -21,7 +21,7 @@ The earlier Vault/PostgreSQL, composition and restoration specimens run as part 
 
 Native Vault audit, PostgreSQL authentication and backend inspection, Redis ACL and direct reads, and independent issuer evidence remain the truth sources. A manual runbook can execute all the native checks and guard calls. The reconciler joins each outcome to a scoped declaration, calculates the path verdict, preserves ambiguous action state across process death, and provides the same assessment to a machine consumer. The operational costs are declaring complete paths, assigning workload-specific session provenance, provisioning workers, maintaining issuer evidence, and keeping native guard epochs aligned. This run establishes workflow behavior. It gives no evidence that automation reduces operator effort across a production estate.
 
-This implementation uses fresh samples. It has no consistent distributed snapshot, live topology discovery, or automatic grant restoration. PostgreSQL intent updates can be serialized, while the native PID signaling limitation in the [runbook](operator.md) still applies. The restart test covers orchestrator loss, not independent rollback of the remote corrective worker or its receipt table. The installer and transport support distinct hosts, while this run used distinct UIDs on one disposable host. Expanding to a multi-host partition campaign and stronger backend-specific fencing are follow-up work. General settlement stays with its independently authorized owner.
+This implementation uses fresh samples. It has no consistent distributed snapshot, live topology discovery, or automatic grant restoration. PostgreSQL intent updates can be serialized, while the native PID signaling limitation in the [correction guide](correction.md) still applies. The restart test covers orchestrator loss, not independent rollback of the remote corrective worker or its receipt table. The installer and transport support distinct hosts, while this run used distinct UIDs on one disposable host. Expanding to a multi-host partition campaign and stronger backend-specific fencing are follow-up work. General settlement stays with its independently authorized owner.
 
 Reconciliation and restoration transitions are covered by deterministic runtime controls and small executable inference tests. A bounded path model suffices for the tested topology. It does not cover hidden routes, Byzantine workers, concurrent authority transitions, or escrow expiry races outside the sampled scope. The repository owner decides whether to admit the implementation to a wider trial and owns the retained redacted evidence.
 
@@ -37,7 +37,7 @@ for sampled closure. They specifically cover the reducer over declared gates
 with boolean observations. They give no continuing validity guarantee across
 worker calls, and the current worker protocol carries no such guarantee.
 
-The [observation timer](operator.md#schedule-observation-on-a-disposable-linux-host)
+The [observation timer](deployment.md#schedule-observation-on-a-disposable-linux-host)
 provides an installable path for periodic measurement and atomic textfile
 projection. Live collection, alert routing and the operator drill remain to be
 exercised on a disposable estate. The owner retains the decision to admit

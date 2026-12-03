@@ -1,0 +1,13 @@
+{
+  "grant": "demo-db",
+  "generation": "C0",
+  "operation": "read",
+  "scope": "local-demo",
+  "subject": "demo-reader",
+  "intended": "retired",
+  "paths": [["old-session"]],
+  "coverage": {"complete": false, "envelope": "one example database path"},
+  "gates": {
+    "old-session": {"instance": "example-postgres", "sources": ["db-observer"], "max_age": 60}
+  }
+}
