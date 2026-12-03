@@ -13,4 +13,4 @@ runuser -u postgres -- "$pg/initdb" -D "$cluster" --auth=trust --no-locale --enc
 runuser -u postgres -- "$pg/pg_ctl" -D "$cluster" -l "$cluster/server.log" \
     -o '-h 127.0.0.1 -p 15439 -k /tmp' -w start
 trap 'runuser -u postgres -- "$pg/pg_ctl" -D "$cluster" -m fast -w stop' EXIT
-/tmp/fixture-venv/bin/python /src/experiments/postgresql-recovery/drill.py
+/tmp/fixture-venv/bin/python "${1:-/src/experiments/postgresql-recovery/drill.py}"

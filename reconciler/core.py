@@ -30,7 +30,7 @@ def validate_spec(spec):
     require(spec["intended"] in {"active", "retired", "unresolved"}, "invalid intent")
     require(isinstance(spec["subject"], str) and spec["subject"], "missing subject")
     require(set(spec) <= set(KEY_FIELDS) | {"intended", "subject", "paths", "coverage", "gates",
-                                          "dependencies", "rotation_sources", "issuer_gate", "joint_source"}, "unknown declaration field")
+                                          "dependencies", "rotation_sources", "issuer_gate", "joint_source", "inventory"}, "unknown declaration field")
     coverage = spec["coverage"]
     require(isinstance(coverage["complete"], bool) and bool(coverage["envelope"]), "missing coverage envelope")
     paths = spec["paths"]
@@ -57,6 +57,13 @@ def validate_spec(spec):
         require(all(rule["source"] not in gate["sources"] for gate in gates.values())
                 and rule["source"] not in spec.get("rotation_sources", []),
                 "joint source must have a dedicated worker")
+    if "inventory" in spec:
+        inventory = spec["inventory"]
+        fields = ("source", "instance", "role", "database")
+        require(isinstance(inventory, dict) and set(inventory) == {*fields, "max_age"}
+                and all(isinstance(inventory[k], str) and inventory[k] for k in fields)
+                and finite(inventory["max_age"]) and inventory["max_age"] > 0,
+                "invalid PostgreSQL inventory")
     return spec
 
 

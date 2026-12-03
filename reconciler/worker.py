@@ -13,12 +13,9 @@ from urllib.error import HTTPError
 from uuid import UUID
 
 from .core import key_of, require
+from .discovery import PG_INSTANCE, pg_inventory
 
 
-PG_INSTANCE = """
-    SELECT system_identifier::text || '/' || extract(epoch FROM pg_postmaster_start_time())::text
-    FROM pg_control_system()
-"""
 PG_PRESENT = """
     SELECT EXISTS (
         SELECT 1 FROM pg_stat_activity WHERE pid=%s AND backend_start=%s
@@ -215,6 +212,11 @@ def pg_joint(settings, request):
 def handle(config, message):
     mode = message["mode"]
     require(mode == config["mode"], "worker principal lacks requested authority")
+    if mode == "inventory":
+        request = message["binding"]
+        require(config["kind"] == "pg-inventory" and request in config["allow"],
+                "inventory binding outside worker policy")
+        return dict(pg_inventory(config["backend"], request), source=config["source"], binding=request)
     if mode == "joint":
         request = message["binding"]
         require(request in config["allow"], "joint capture binding outside worker policy")

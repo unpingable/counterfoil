@@ -165,3 +165,15 @@ correction in both rollback variants. Without surviving history, the drill
 retained a pending obligation and made no causal finding. The normalized view
 covers the ledger action state, native receipt count, and effective assessment.
 It does not claim equivalence of server logs or the full cluster image.
+
+### Bounded PostgreSQL lifecycle observation
+
+The [native rotation drill](../experiments/postgresql-lifecycle/README.md)
+rotated a disposable PostgreSQL role's SCRAM password and exercised the
+old-password probe, inventory worker and impact report. The retained session
+could still query after the old login was rejected. Inventory showed its start
+before the recorded rotation and found a queried direct member role. After
+the retained session exited and membership was revoked, the configured
+envelope reported sampled closure. The separate samples do not establish
+simultaneous or enduring retirement. Unit tests cover missing, stale and
+truncated inventory and independent pending obligations.

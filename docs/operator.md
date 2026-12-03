@@ -273,6 +273,55 @@ remains in the private state directory for inspection. The
 [transient timer drill](../experiments/observation-timer/README.md) exercises
 repeated publication under a user systemd manager with temporary state.
 
+## Observe PostgreSQL rotation and retirement
+
+Set `inventory` on the grant declaration to name the exact observation:
+
+```json
+{"source":"pg-inventory","instance":"PINNED-POSTGRESQL-INSTANCE","role":"app_reader","database":"billing","max_age":90}
+```
+
+Configure that source in the orchestrator's `sources` map. Use a worker with
+`mode: inventory`, `kind: pg-inventory`, and a `backend.dsn` for a dedicated
+observer with `pg_read_all_stats` and execution on `pg_control_system()`.
+Its `allow` entry includes the four authority key fields and the exact
+`instance`, `role`, and `database` from the inventory. No probe access or
+correction role is needed for inventory.
+
+1. Before rotation, run observation and inspect impact. The inventory samples
+   client sessions of that role in that database and direct member roles
+   from the PostgreSQL catalog. It reports at most 100 of each. Member roles
+   are cluster-scoped. The report names declaration dependents separately.
+2. Rotate through your existing credential issuer. Use the existing Vault
+   audit source for rotation timestamps where available. Run observation
+   again. An independent, explicitly enabled old-password probe can establish
+   sampled login rejection. Sessions that predate the observed rotation are
+   possible residual exposures. PostgreSQL does not identify the credential
+   generation used by an established session.
+3. Reconcile work still using the old authority. Review unassigned sessions
+   and direct memberships with their owners. Use a separately authorized
+   workflow to drain sessions or change memberships. Add a pending obligation
+   with `obligation` when resolution requires investigation or independent
+   settlement. Re-run observation and impact after the change.
+
+```sh
+counterfoil --db "$STATE" --config "$OBS" run
+counterfoil --db "$STATE" impact billing-db/C0 --format text
+```
+
+Use `run --probe` only where the config and test envelope authorize an active
+credential probe. `run` records inventory and observations in the ledger.
+During retirement, the report can show sampled closure within the declared
+scope when root intent is retired, declared paths are sampled closed, the
+configured inventory is fresh and empty, and the report has no unresolved
+links or pending obligations. Closure and inventory are sampled separately.
+The result establishes neither simultaneous nor continuing retirement.
+Discovery coverage remains partial. A truncated
+or unavailable inventory cannot support that conclusion. The scope excludes
+undeclared roles, other databases, application dependency graphs and unknown
+credential copies. Use `history` to inspect the retained observations and
+`show` for the gate evidence behind a result.
+
 ## Inspect declared impact
 
 Run `counterfoil --db "$STATE" impact billing-db/C0` to get the versioned

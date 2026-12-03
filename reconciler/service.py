@@ -10,6 +10,7 @@ import time
 import uuid
 
 from .core import TERMINAL, assess, encoded, gate_evidence, joint_binding, key_of, obligations, require
+from .discovery import inventory_binding, valid_inventory
 
 
 @contextmanager
@@ -84,7 +85,26 @@ def observe(db, revision, spec, config, *, probes=False, only=None):
             except (KeyError, ValueError, OSError, subprocess.SubprocessError):
                 pass
             db.record(revision, "rotation-metadata", result)
+        if "inventory" in spec:
+            observe_inventory(db, revision, spec, config)
     return reports
+
+
+def observe_inventory(db, revision, spec, config):
+    source = spec["inventory"]["source"]
+    request = inventory_binding(spec)
+    command = config.get("sources", {}).get(source)
+    sample = {"sampled_at": time.time(), "binding": request, "source": source}
+    if command and not command.get("probe"):
+        try:
+            reply = invoke(command["argv"], {"mode": "inventory", "binding": request})
+            if (reply.get("source") == source and reply.get("binding") == request
+                    and reply.get("instance") == request["instance"] and valid_inventory(reply)):
+                for field in ("sessions", "members", "truncated"):
+                    sample[field] = reply[field]
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    db.record(revision, "inventory", sample)
 
 
 def observe_joint(db, revision, spec, config):

@@ -1,8 +1,10 @@
 """Read-only impact analysis over exact, declared authority relationships."""
 
 from collections import defaultdict, deque
+from datetime import datetime, timezone
 
 from .core import KEY_FIELDS, require
+from .discovery import summarize_inventory
 from .service import status
 
 
@@ -46,6 +48,7 @@ def impact(db, grant, generation):
         records[key] = {field: spec[field] for field in KEY_FIELDS}
         records[key].update(
             subject=spec["subject"], revision=revision, effective=assessment["effective"],
+            intended=spec["intended"], inventory=summarize_inventory(spec, db.events(revision)),
             basis=assessment["basis"], witness_gate=assessment["witness_gate"],
             obligations=assessment["obligations"],
             unresolved_paths=[path["gates"] for path in assessment["paths"]
@@ -60,14 +63,40 @@ def impact(db, grant, generation):
         for consumer, link in uncertain
         if consumer in reached or (isinstance(link.get("grant"), str) and link["grant"] in reached_grants)
     ]
+    blockers = retirement_blockers([records[key] for key in sorted(roots)],
+                                  [records[key] for key in sorted(reached - roots)], unresolved)
     return {
         "schema": "authority.impact.v1",
         "roots": [records[key] for key in sorted(roots)],
         "dependents": [records[key] for key in sorted(reached - roots)],
         "unresolved_links": unresolved,
         "discovery_coverage": "partial",
-        "retirement": "unestablished",
+        "retirement": "unestablished" if blockers else "sampled-closure-in-declared-scope",
+        "retirement_blockers": blockers,
     }
+
+
+def retirement_blockers(roots, dependents, unresolved):
+    reasons = set()
+    if unresolved:
+        reasons.add("Unresolved dependency links")
+    if any(record["intended"] != "retired" for record in roots):
+        reasons.add("Retirement intent is missing for a root declaration")
+    if any(record["effective"] != "closed" for record in roots + dependents):
+        reasons.add("Declared paths have no verified sampled closure")
+    if any(o["state"] == "pending" for record in roots + dependents for o in record["obligations"]):
+        reasons.add("Pending obligations need an independent resolution")
+    if any(root["inventory"]["coverage"] == "not-configured" for root in roots):
+        reasons.add("Root discovery is not configured")
+    for record in roots + dependents:
+        inventory = record["inventory"]
+        if inventory["coverage"] in {"unavailable", "stale", "truncated"}:
+            reasons.add("PostgreSQL inventory is unavailable, stale, or truncated")
+        if inventory.get("sessions"):
+            reasons.add("PostgreSQL role still has sessions with unassigned credential generation")
+        if inventory.get("members"):
+            reasons.add("Other PostgreSQL roles have direct membership in a discovered role")
+    return sorted(reasons)
 
 
 def terminal_label(value):
@@ -84,6 +113,10 @@ def render_text(result):
         f'Discovery coverage: {result["discovery_coverage"]}',
         f'Retirement: {result["retirement"]}',
     ]
+    if result["retirement"] == "sampled-closure-in-declared-scope":
+        lines.append("  Declared paths and residual inventory were checked in separate samples.")
+    for reason in result["retirement_blockers"]:
+        lines.append(f"  Unresolved: {reason}")
     for heading, records in (("Root declarations", result["roots"]),
                              ("Dependent declarations", result["dependents"])):
         lines.extend(["", f"{heading} ({len(records)})"])
@@ -94,6 +127,21 @@ def render_text(result):
             if record["unresolved_gates"]:
                 gates = ", ".join(terminal_label(gate) for gate in record["unresolved_gates"])
                 lines.append(f"    Unresolved gates: {gates}")
+            inventory = record["inventory"]
+            if inventory["coverage"] != "not-configured":
+                lines.append(f'    PostgreSQL inventory: {inventory["coverage"]} for '
+                             f'{terminal_label(inventory["role"])} in {terminal_label(inventory["database"])}')
+                rotation = inventory.get("rotation_at")
+                if rotation is not None:
+                    utc = datetime.fromtimestamp(rotation, timezone.utc).isoformat()
+                    lines.append(f"    Recorded rotation: {utc}")
+                if "sessions" in inventory:
+                    lines.append(f'    Role sessions: {len(inventory["sessions"])} (generation unassigned)')
+                    for session in inventory["sessions"]:
+                        lines.append(f'      PID {session["pid"]}, {terminal_label(session["started_at"])}, '
+                                     f'{session["relative_to_rotation"]}')
+                    members = ", ".join(terminal_label(member) for member in inventory["members"])
+                    lines.append(f'    Direct member roles: {members or "none observed"}')
             for obligation in record["obligations"]:
                 if obligation["state"] == "pending":
                     lines.append(f'    Pending obligation: {terminal_label(obligation["name"])}')
