@@ -336,3 +336,66 @@ obligations. Older links with only a grant name appear as unresolved when
 relevant. Discovery coverage is partial because this command reads the local
 inventory. Its output leaves retirement unestablished. Use `show` with an individual declaration's grant,
 generation, operation, and scope for the source-level evidence behind the summary.
+
+## Follow a retirement over time
+
+Start the watch before rotation, after collecting a baseline:
+
+```sh
+counterfoil --db "$STATE" --config "$OBS" run
+counterfoil --db "$STATE" retirement billing-db/C0 --start --format text
+```
+
+The same periodic `run` command updates each watched grant generation after all
+declarations have been observed. Use the existing timer or `run --interval 30`.
+Enable probes only where their credential use is separately authorized. Inspect
+the baseline, current result, and blockers with
+`counterfoil --db "$STATE" retirement billing-db/C0 --format text`.
+The default JSON includes the full before and after records. The ledger records
+state changes and retains the original baseline across restart. A watch can
+return to unresolved if its evidence becomes stale or a residual appears.
+It issues no corrective action by itself.
+
+### Redis connections
+
+For Redis inventory, set `kind: redis` inside `inventory`, provide `role` as the
+Redis ACL username, and omit `database`. Use the pinned Redis run ID for
+`instance`. The source uses worker `mode: inventory`, `kind: redis-inventory`,
+and a `backend.url` for a separately delegated observer. The allow binding
+includes the four authority key fields, instance, and role. The observer
+uses `INFO server` and `CLIENT LIST TYPE normal`, returning at most 100 matching
+client IDs and ages. Redis returns its full client list to the worker. Output
+bounds do not limit the work performed by Redis. Use a separate observer
+user so its own socket does not count as a residual of the target user.
+
+Password removal can stop a new authentication while an authenticated socket
+continues operating. The existing `redis-get` probe samples the old credential's
+configured GET. The inventory identifies residual authenticated clients with
+unassigned credential generation. It does not inspect what those clients read
+or claim to cover replication, cluster-bus, or other special connections.
+
+### Vault lifecycle inputs
+
+Configure `rotation_sources` with the existing `rotation` worker mode and a
+separate source per observed event. A rotation rule pins the cluster, authority
+key, exact rotation path, and the audit file. To observe a single lease, set
+`event: lease-renew` or `event: lease-revoke`, the exact matching path
+`sys/leases/renew` or `sys/leases/revoke`, and `lease_hash` to the lease ID's
+HMAC for that audit device. Obtain the HMAC through the Vault operator's
+existing custody procedure. Counterfoil exports only the kind and event time.
+The parser expects a successful response with an exact hashed
+`request.data.lease_id`. It does not infer lease identity from path prefixes
+or read raw credentials. A revoke API response can acknowledge a queued
+operation. Neither rotation nor lease audit metadata establishes native
+enforcement or session retirement.
+
+### PostgreSQL role and object impact
+
+The PostgreSQL 16 inventory connects to the declared database. In addition
+to direct memberships it uses native role checks for transitive membership,
+immediately inherited privileges, and `SET ROLE` eligibility. It excludes
+superusers from the transitive scan. It also reports sampled ownership,
+ACL, and policy dependencies on the target role for objects in that database.
+These records describe the role and its dependent objects, independently
+of which credential generation authenticated a session. They are not a
+complete privilege or cross-database dependency inventory.

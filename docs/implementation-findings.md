@@ -177,3 +177,25 @@ the retained session exited and membership was revoked, the configured
 envelope reported sampled closure. The separate samples do not establish
 simultaneous or enduring retirement. Unit tests cover missing, stale and
 truncated inventory and independent pending obligations.
+
+### Continuous retirement and backend discovery
+
+The [Redis replay](../experiments/redis-lifecycle/README.md) rotated a disposable
+ACL password. It demonstrated that a retained authenticated client still read
+its marker after a fresh old-password probe was rejected. The watch recorded
+sampled closure after that client disconnected. Two earlier results remain
+failures: the registration validator initially refused Redis inventory, and
+the eager Redis probe connection initially lost the authentication-refusal
+diagnostic. Regression tests and the native replay covered both fixes.
+
+The PostgreSQL replay found a transitive member with immediate inherited
+privileges and a table owned by the target role. It retained both as retirement
+blockers after the password rotation. Once the fixture session exited,
+the membership was removed and the table reassigned, the report showed
+sampled closure in the declared scope.
+
+Audit fixtures cover exact Vault lease HMAC matching, rejection of erroneous
+or unrelated responses, metadata-only exports, and retention across an
+empty audit scan. A live Vault lease replay has not been run for this
+increment. Lease responses supply historical context and do not change
+the closure criteria.

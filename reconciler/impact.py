@@ -91,11 +91,16 @@ def retirement_blockers(roots, dependents, unresolved):
     for record in roots + dependents:
         inventory = record["inventory"]
         if inventory["coverage"] in {"unavailable", "stale", "truncated"}:
-            reasons.add("PostgreSQL inventory is unavailable, stale, or truncated")
+            reasons.add("Backend inventory is unavailable, stale, or truncated")
         if inventory.get("sessions"):
-            reasons.add("PostgreSQL role still has sessions with unassigned credential generation")
-        if inventory.get("members"):
-            reasons.add("Other PostgreSQL roles have direct membership in a discovered role")
+            reasons.add("Backend role still has sessions with unassigned credential generation")
+        if inventory.get("members") or inventory.get("role_access"):
+            reasons.add("Other PostgreSQL roles have direct or indirect membership in a discovered role")
+        if inventory.get("backend") == "postgresql" and inventory["coverage"] == "sampled":
+            if inventory.get("role_access") is None:
+                reasons.add("PostgreSQL role and object discovery needs a new sample")
+            elif inventory.get("objects"):
+                reasons.add("PostgreSQL objects still reference the discovered role")
     return sorted(reasons)
 
 
@@ -129,19 +134,33 @@ def render_text(result):
                 lines.append(f"    Unresolved gates: {gates}")
             inventory = record["inventory"]
             if inventory["coverage"] != "not-configured":
-                lines.append(f'    PostgreSQL inventory: {inventory["coverage"]} for '
-                             f'{terminal_label(inventory["role"])} in {terminal_label(inventory["database"])}')
-                rotation = inventory.get("rotation_at")
-                if rotation is not None:
-                    utc = datetime.fromtimestamp(rotation, timezone.utc).isoformat()
-                    lines.append(f"    Recorded rotation: {utc}")
+                backend = "PostgreSQL" if inventory["backend"] == "postgresql" else "Redis"
+                database = f' in {terminal_label(inventory["database"])}' if "database" in inventory else ""
+                lines.append(f'    {backend} inventory: {inventory["coverage"]} for '
+                             f'{terminal_label(inventory["role"])}{database}')
                 if "sessions" in inventory:
                     lines.append(f'    Role sessions: {len(inventory["sessions"])} (generation unassigned)')
                     for session in inventory["sessions"]:
-                        lines.append(f'      PID {session["pid"]}, {terminal_label(session["started_at"])}, '
-                                     f'{session["relative_to_rotation"]}')
+                        if "pid" in session:
+                            lines.append(f'      PID {session["pid"]}, {terminal_label(session["started_at"])}, '
+                                         f'{session["relative_to_rotation"]}')
+                        else:
+                            lines.append(f'      Redis client {session["id"]}, age {session["age_seconds"]}s')
                     members = ", ".join(terminal_label(member) for member in inventory["members"])
-                    lines.append(f'    Direct member roles: {members or "none observed"}')
+                    if backend == "PostgreSQL":
+                        lines.append(f'    Direct member roles: {members or "none observed"}')
+                        for role in inventory.get("role_access") or []:
+                            lines.append(f'    Member {terminal_label(role["role"])}: '
+                                         f'inherits={role["inherits"]}, SET ROLE={role["can_set_role"]}')
+                        for dep in inventory.get("objects") or []:
+                            lines.append(f'    PostgreSQL {dep["kind"]} dependency: {terminal_label(dep["object"])}')
+            rotation = inventory.get("rotation_at")
+            if rotation is not None:
+                utc = datetime.fromtimestamp(rotation, timezone.utc).isoformat()
+                lines.append(f"    Recorded rotation: {utc}")
+            for event in inventory.get("lifecycle", []):
+                utc = datetime.fromtimestamp(event["at"], timezone.utc).isoformat()
+                lines.append(f'    Vault audit response: {event["kind"]} at {utc}')
             for obligation in record["obligations"]:
                 if obligation["state"] == "pending":
                     lines.append(f'    Pending obligation: {terminal_label(obligation["name"])}')

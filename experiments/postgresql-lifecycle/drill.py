@@ -23,6 +23,10 @@ def main():
         admin.execute("CREATE ROLE lifecycle_observer LOGIN")
         admin.execute("CREATE ROLE lifecycle_member")
         admin.execute("GRANT lifecycle_app TO lifecycle_member")
+        admin.execute("CREATE ROLE lifecycle_indirect")
+        admin.execute("GRANT lifecycle_member TO lifecycle_indirect")
+        admin.execute("CREATE TABLE lifecycle_owned (id integer)")
+        admin.execute("ALTER TABLE lifecycle_owned OWNER TO lifecycle_app")
         admin.execute("GRANT pg_read_all_stats TO lifecycle_observer")
         admin.execute("GRANT EXECUTE ON FUNCTION pg_control_system() TO lifecycle_observer")
         hba = Path(admin.execute("SHOW hba_file").fetchone()[0])
@@ -56,6 +60,10 @@ def main():
                 pre = impact(db, "demo", "C0")
                 assert pre["roots"][0]["effective"] == "exercisable", pre
                 assert pre["roots"][0]["inventory"]["members"] == ["lifecycle_member"], pre
+                assert any(r["role"] == "lifecycle_indirect" and r["inherits"]
+                           for r in pre["roots"][0]["inventory"]["role_access"]), pre
+                assert any(o["kind"] == "owner" and "lifecycle_owned" in o["object"]
+                           for o in pre["roots"][0]["inventory"]["objects"]), pre
                 admin.execute("ALTER ROLE lifecycle_app PASSWORD 'fixture-new'")
                 rotated = datetime.now(timezone.utc).isoformat()
                 db.record(revision, "rotation-metadata", {"source": "fixture-admin", "recorded": True,
@@ -69,6 +77,7 @@ def main():
                     "predates-rotation"], post
                 print(render_text(post), flush=True)
             admin.execute("REVOKE lifecycle_app FROM lifecycle_member")
+            admin.execute("ALTER TABLE lifecycle_owned OWNER TO postgres")
             observe(db, revision, item, config, probes=True)
             final = impact(db, "demo", "C0")
             assert final["retirement"] == "sampled-closure-in-declared-scope", final

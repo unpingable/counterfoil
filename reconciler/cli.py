@@ -12,6 +12,7 @@ import time
 from .core import KEY_FIELDS, Ledger
 from .impact import impact, render_text
 from .metrics import render
+from .retirement import render_retirement, retirement, tracked_grants
 from .service import binding, dispatch, exclusive, observe, plan, recover, require_admission, status, verify
 
 
@@ -53,6 +54,8 @@ def run_cycle(db, config, *, probes, auto):
                     continue
                 result["actions"].append({"action": action, "status": dispatch(db, config, action)})
         result["assessments"].append(status(db, revision, spec))
+    result["retirements"] = [retirement(db, grant, generation, update=True)
+                             for grant, generation in sorted(tracked_grants(db))]
     return result
 
 
@@ -81,6 +84,10 @@ def main():
     impact_command.add_argument("grant_generation", metavar="GRANT/GENERATION")
     impact_command.add_argument("--format", choices=("json", "text"), default="json",
                                 help="choose structured JSON or an operator summary")
+    retirement_command = commands.add_parser("retirement", help="start or inspect a retirement watch")
+    retirement_command.add_argument("grant_generation", metavar="GRANT/GENERATION")
+    retirement_command.add_argument("--start", action="store_true")
+    retirement_command.add_argument("--format", choices=("json", "text"), default="json")
     cycle = commands.add_parser("run")
     cycle.add_argument("--interval", type=float, default=0)
     cycle.add_argument("--probe", action="store_true")
@@ -115,10 +122,13 @@ def execute(db, config, args):
     command = args.command
     if command == "register":
         return {"revision": db.register(read(args.declaration))}
-    if command == "impact":
+    if command in {"impact", "retirement"}:
         grant, separator, generation = args.grant_generation.rpartition("/")
         if not separator or not grant or not generation:
-            raise ValueError("impact requires GRANT/GENERATION")
+            raise ValueError(f"{command} requires GRANT/GENERATION")
+        if command == "retirement":
+            result = retirement(db, grant, generation, start=args.start)
+            return render_retirement(result) if args.format == "text" else result
         result = impact(db, grant, generation)
         return render_text(result) if args.format == "text" else result
     if command == "metrics":

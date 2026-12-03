@@ -59,11 +59,13 @@ def validate_spec(spec):
                 "joint source must have a dedicated worker")
     if "inventory" in spec:
         inventory = spec["inventory"]
-        fields = ("source", "instance", "role", "database")
-        require(isinstance(inventory, dict) and set(inventory) == {*fields, "max_age"}
+        require(isinstance(inventory, dict), "invalid inventory")
+        kind = inventory.get("kind", "postgresql")
+        require(kind in ("postgresql", "redis"), "unsupported inventory backend")
+        fields = ("source", "instance", "role", "database") if kind == "postgresql" else ("source", "instance", "role")
+        require(set(inventory) - {"kind"} == {*fields, "max_age"}
                 and all(isinstance(inventory[k], str) and inventory[k] for k in fields)
-                and finite(inventory["max_age"]) and inventory["max_age"] > 0,
-                "invalid PostgreSQL inventory")
+                and finite(inventory["max_age"]) and inventory["max_age"] > 0, "invalid inventory binding")
     return spec
 
 
@@ -85,6 +87,8 @@ class Ledger:
                 );
                 CREATE INDEX IF NOT EXISTS events_revision ON events(revision, id);
                 CREATE INDEX IF NOT EXISTS events_action ON events(action, id);
+                CREATE INDEX IF NOT EXISTS events_retirement ON events(id)
+                    WHERE kind IN ('retirement-start', 'retirement-transition');
             """)
         except Exception:
             self.connection.close()
@@ -145,6 +149,15 @@ class Ledger:
             )
         return [{"id": i, "revision": rev, "time": at, "kind": kind, "action": aid, "data": json.loads(body)}
                 for i, rev, at, kind, aid, body in rows]
+
+    def retirement_events(self):
+        rows = self.connection.execute("""
+            SELECT e.id, e.revision, r.authority_key, e.body
+            FROM events e JOIN revisions r ON r.id = e.revision
+            WHERE e.kind IN ('retirement-start', 'retirement-transition') ORDER BY e.id
+        """)
+        return [(event_id, revision, json.loads(key), json.loads(body))
+                for event_id, revision, key, body in rows]
 
     def pending_dispatches(self):
         return self.connection.execute("""

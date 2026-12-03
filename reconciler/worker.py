@@ -5,6 +5,7 @@ import argparse
 from datetime import datetime
 import json
 import math
+import re
 import time
 from pathlib import Path
 import sys
@@ -13,7 +14,7 @@ from urllib.error import HTTPError
 from uuid import UUID
 
 from .core import key_of, require
-from .discovery import PG_INSTANCE, pg_inventory
+from .discovery import PG_INSTANCE, pg_inventory, redis_inventory
 
 
 PG_PRESENT = """
@@ -125,12 +126,15 @@ def redis_probe(settings, request):
     from redis.backoff import NoBackoff
     from redis.retry import Retry
 
-    def connection(url):
+    def connection(url, *, single):
         return redis.Redis.from_url(url, socket_connect_timeout=3, socket_timeout=3,
-                                    retry=Retry(NoBackoff(), 0), single_connection_client=True)
+                                    retry=Retry(NoBackoff(), 0), single_connection_client=single)
 
     target = request["target"]
-    with connection(settings["identity_url"]) as inspector, connection(settings["url"]) as probe:
+    # A lazy probe acquires its socket on GET. Eager single-connection
+    # construction can authenticate before the refusal handler is active.
+    with (connection(settings["identity_url"], single=True) as inspector,
+          connection(settings["url"], single=False) as probe):
         for member in ("host", "port", "db", "path"):
             require(inspector.connection_pool.connection_kwargs.get(member)
                     == probe.connection_pool.connection_kwargs.get(member), "Redis probe endpoint mismatch")
@@ -157,6 +161,11 @@ def vault_rotation(settings, rule):
         return {}
     if cluster != rule["instance"]:
         return {}
+    kind = rule.get("event", "rotation")
+    lease_paths = {"lease-renew": "sys/leases/renew", "lease-revoke": "sys/leases/revoke"}
+    require(kind == "rotation" or (kind in lease_paths and rule["path"] == lease_paths[kind]
+            and isinstance(rule.get("lease_hash"), str) and re.fullmatch(r"hmac-sha256:[0-9a-f]{64}", rule["lease_hash"])),
+            "lease rule requires the exact audit lease hash and path")
     last = None
     with Path(settings["audit_file"]).open("rb") as audit:
         # Bound the scan. An unmatched event outside this window is unknown.
@@ -165,13 +174,16 @@ def vault_rotation(settings, rule):
             audit.readline()
         for line in audit:
             event = json.loads(line)
+            request = event.get("request") or {}
+            if kind != "rotation" and (request.get("data") or {}).get("lease_id") != rule["lease_hash"]:
+                continue
             if (event.get("type") == "response" and event.get("request", {}).get("path") == rule["path"]
                     and not event.get("error") and not (event.get("response", {}).get("data") or {}).get("error")):
                 at = event.get("time", "")
                 if isinstance(at, str) and len(at) < 50:
                     datetime.fromisoformat(at)
                     last = at
-    return {"recorded": last is not None, "event_time": last, "actual_instance": cluster}
+    return {"recorded": last is not None, "event_time": last, "actual_instance": cluster, "event": kind}
 
 
 def file_issuer(settings, request):
@@ -214,9 +226,11 @@ def handle(config, message):
     require(mode == config["mode"], "worker principal lacks requested authority")
     if mode == "inventory":
         request = message["binding"]
-        require(config["kind"] == "pg-inventory" and request in config["allow"],
+        handlers = {"pg-inventory": pg_inventory, "redis-inventory": redis_inventory}
+        require(config["kind"] in handlers and request in config["allow"],
                 "inventory binding outside worker policy")
-        return dict(pg_inventory(config["backend"], request), source=config["source"], binding=request)
+        return dict(handlers[config["kind"]](config["backend"], request),
+                    source=config["source"], binding=request)
     if mode == "joint":
         request = message["binding"]
         require(request in config["allow"], "joint capture binding outside worker policy")

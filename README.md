@@ -42,6 +42,14 @@ window. See the [implementation findings](docs/implementation-findings.md)
 and [original research brief](docs/research-brief.md) for demonstrated behavior,
 negative controls, and experimental scope.
 
+## Watch a rotation through retirement
+
+Start a watch with `counterfoil --db "$STATE" retirement GRANT/GENERATION --start`
+after an initial observation. Periodic observation tracks the current blockers
+and retains the before-and-after evidence. [Run the five-minute Redis
+demonstration](experiments/redis-lifecycle/README.md) to see a password rotation
+reject new logins while an existing authenticated client still reads.
+
 ## Ecosystem
 
 ABSD supplies native enforcement, authority provenance, effect accounting, and

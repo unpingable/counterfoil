@@ -81,7 +81,8 @@ def observe(db, revision, spec, config, *, probes=False, only=None):
                 if reply.get("source") == source and reply.get("authority_key") == key_of(spec):
                     result["recorded"] = reply.get("recorded") is True
                     if result["recorded"]:
-                        result.update(event_time=reply["event_time"], instance=reply["actual_instance"])
+                        result.update(event_time=reply["event_time"], instance=reply["actual_instance"],
+                                      event=reply.get("event", "rotation"))
             except (KeyError, ValueError, OSError, subprocess.SubprocessError):
                 pass
             db.record(revision, "rotation-metadata", result)
@@ -99,9 +100,11 @@ def observe_inventory(db, revision, spec, config):
         try:
             reply = invoke(command["argv"], {"mode": "inventory", "binding": request})
             if (reply.get("source") == source and reply.get("binding") == request
-                    and reply.get("instance") == request["instance"] and valid_inventory(reply)):
-                for field in ("sessions", "members", "truncated"):
-                    sample[field] = reply[field]
+                    and reply.get("instance") == request["instance"]
+                    and valid_inventory(reply, redis=spec["inventory"].get("kind") == "redis")):
+                for field in ("sessions", "members", "truncated", "role_access", "objects"):
+                    if field in reply:
+                        sample[field] = reply[field]
         except (OSError, ValueError, subprocess.SubprocessError):
             pass
     db.record(revision, "inventory", sample)
