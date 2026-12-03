@@ -53,3 +53,12 @@ are optional for operating Counterfoil on Linux.
 Original Counterfoil source and documentation are licensed under
 [Apache License 2.0](LICENSE). [Dependency and experiment provenance](docs/provenance.md)
 records the terms that apply to separately obtained components.
+
+## Development roadmap
+
+Development happens in this repository. The open work covers
+[operator diagnostics](https://github.com/unpingable/counterfoil/issues/1),
+[sustained observation and Constellation integration](https://github.com/unpingable/counterfoil/issues/2),
+[temporal evidence](https://github.com/unpingable/counterfoil/issues/3),
+[distributed failure and recovery](https://github.com/unpingable/counterfoil/issues/4),
+and [lifecycle expansion](https://github.com/unpingable/counterfoil/issues/5).

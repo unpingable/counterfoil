@@ -1,7 +1,12 @@
+from contextlib import redirect_stdout
+import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from reconciler.cli import main
 from reconciler.core import Ledger
 from reconciler.impact import impact
 from test_core import KEY, spec
@@ -39,3 +44,28 @@ class ImpactTest(unittest.TestCase):
 
         self.assertEqual(result["dependents"], [])
         self.assertEqual(result["unresolved_links"][0]["declaration"]["grant"], "child")
+
+    def test_cli_human_summary_preserves_json_default(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "state"
+            with Ledger(path) as db:
+                revision = db.register(dict(spec(), dependencies=[]))
+                db.record(revision, "obligation", {"name": "receipt", "state": "pending"})
+                db.register(dict(spec(), grant="child", dependencies=[
+                    {"relation": "depends-on", **KEY},
+                    {"relation": "derived-from", "grant": KEY["grant"]},
+                ]))
+            outputs = []
+            for options in ([], ["--format", "text"]):
+                with patch("sys.argv", ["counterfoil", "--db", str(path), "impact", "g/C0", *options]):
+                    with redirect_stdout(io.StringIO()) as output:
+                        self.assertEqual(main(), 0)
+                outputs.append(output.getvalue())
+
+        self.assertEqual(json.loads(outputs[0])["schema"], "authority.impact.v1")
+        self.assertIn("Discovery coverage: partial", outputs[1])
+        self.assertIn("Retirement: unestablished", outputs[1])
+        self.assertIn("Dependent declarations (1)", outputs[1])
+        self.assertIn("Unresolved links (1)", outputs[1])
+        self.assertIn("Pending obligation: receipt", outputs[1])
+        self.assertIn("Unresolved gates: session", outputs[1])

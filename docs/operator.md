@@ -205,7 +205,9 @@ repeated publication under a user systemd manager with temporary state.
 
 ## Inspect declared impact
 
-Run `counterfoil --db "$STATE" impact billing-db/C0` to traverse reverse
+Run `counterfoil --db "$STATE" impact billing-db/C0` to get the versioned
+JSON report. Add `--format text` for an operator summary with sampled witness
+gates, unresolved links, and pending obligations. The command traverses reverse
 dependency and derivation links from all registered operation/scope records for
 the grant generation. For a traversable link, specify the target's exact
 `grant`, `generation`, `operation`, and `scope` alongside its `relation`
@@ -213,4 +215,5 @@ the grant generation. For a traversable link, specify the target's exact
 once, including cycles, with scoped assessments, unresolved gates, and
 obligations. Older links with only a grant name appear as unresolved when
 relevant. Discovery coverage is partial because this command reads the local
-inventory. Its output leaves retirement unestablished.
+inventory. Its output leaves retirement unestablished. Use `show` with an individual declaration's grant,
+generation, operation, and scope for the source-level evidence behind the summary.

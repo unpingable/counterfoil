@@ -46,7 +46,8 @@ def impact(db, grant, generation):
         records[key] = {field: spec[field] for field in KEY_FIELDS}
         records[key].update(
             subject=spec["subject"], revision=revision, effective=assessment["effective"],
-            basis=assessment["basis"], obligations=assessment["obligations"],
+            basis=assessment["basis"], witness_gate=assessment["witness_gate"],
+            obligations=assessment["obligations"],
             unresolved_paths=[path["gates"] for path in assessment["paths"]
                               if path["state"] == "unresolved"],
             unresolved_gates=sorted(gate for gate, evidence in assessment["gates"].items()
@@ -67,3 +68,38 @@ def impact(db, grant, generation):
         "discovery_coverage": "partial",
         "retirement": "unestablished",
     }
+
+
+def terminal_label(value):
+    return value.encode("unicode_escape").decode("ascii") if isinstance(value, str) else "?"
+
+
+def describe_key(key):
+    grant, generation, operation, scope = (terminal_label(key.get(field)) for field in KEY_FIELDS)
+    return f"{grant}/{generation}, {operation} in {scope}"
+
+
+def render_text(result):
+    lines = [
+        f'Discovery coverage: {result["discovery_coverage"]}',
+        f'Retirement: {result["retirement"]}',
+    ]
+    for heading, records in (("Root declarations", result["roots"]),
+                             ("Dependent declarations", result["dependents"])):
+        lines.extend(["", f"{heading} ({len(records)})"])
+        for record in records:
+            lines.append(f'  {describe_key(record)} — {record["effective"]} ({record["basis"]})')
+            if record["witness_gate"] is not None:
+                lines.append(f'    Sampled witness gate: {terminal_label(record["witness_gate"])}')
+            if record["unresolved_gates"]:
+                gates = ", ".join(terminal_label(gate) for gate in record["unresolved_gates"])
+                lines.append(f"    Unresolved gates: {gates}")
+            for obligation in record["obligations"]:
+                if obligation["state"] == "pending":
+                    lines.append(f'    Pending obligation: {terminal_label(obligation["name"])}')
+    unresolved = result["unresolved_links"]
+    lines.extend(["", f"Unresolved links ({len(unresolved)})"])
+    for entry in unresolved:
+        origin, link = entry["declaration"], entry["link"]
+        lines.append(f'  {describe_key(origin)} {link["relation"]} {describe_key(link)}')
+    return "\n".join(lines) + "\n"
