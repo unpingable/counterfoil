@@ -129,9 +129,39 @@ is disabled. This supersedes that source's earlier samples. Individual gate
 results remain available. Conflicting reports from one source at its latest
 sample timestamp make the gate unresolved until a newer sample supersedes them.
 A path can show a sampled blocker
-even when closure across all paths is unresolved. Worker-provided
-`valid_until` is a freshness cap. The current worker protocol supplies no
-joint validity proof.
+even when closure across all paths is unresolved. Worker-provided `valid_until` on an ordinary gate sample is a freshness cap.
+
+### Bind a coordinated observation
+
+A declaration may set `joint_source` to an object such as
+`{"source":"coordinator","instance":"fixture-control-1","max_age":15}`.
+The source is dedicated to coordinated captures. Configure an observation
+command with worker `mode: joint`, `kind: file-joint`, and `backend.file`
+pointing to an independently maintained file. Use an exact `allow` binding
+for the capture. The binding contains the four authority key fields, the
+coordinator `instance`, the declaration's `paths` and `coverage`, and
+`gates` mapping each path gate to its pinned `instance` and `target`. An
+unspecified target is an empty object.
+
+The producer writes a JSON object with that `binding`, its coordinator
+`instance`, a monotonically increasing integer `sequence`, a Unix-second
+`captured_at` timestamp, and a `states` object giving one boolean for every
+gate in the binding. Replace the file atomically. Use `states: null` at a
+higher sequence to invalidate a capture before an authority transition. Keep
+the producer and its sequence outside rollback sets it is intended to
+constrain. The producer must establish all gate states together within the
+declared envelope. Atomic file replacement only publishes that evidence.
+It cannot turn sequential observations into a valid coordinated capture.
+
+Counterfoil checks the exact binding, complete gate set, capture age,
+monotonicity in the retained ledger, capture time relative to declaration,
+and contrary independent evidence sampled
+at or after the capture. It never combines part of a capture with unrelated
+gate samples. Sequence memory survives a new declaration revision with the
+same binding. After restoring the ledger, run fresh observation against the
+surviving producer before relying on any retained output. Joint evidence
+describes its capture instant and grants no continuing validity, present issuer
+legitimacy, or corrective authority.
 
 ## Constellation consumption
 

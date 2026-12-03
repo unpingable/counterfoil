@@ -68,3 +68,14 @@ class ObservationTest(unittest.TestCase):
                 result = status(db, revision, item)
         self.assertEqual(result["effective"], "unresolved")
         self.assertEqual(result["gates"]["session"]["sources"]["observer"], "unavailable")
+
+    def test_unavailable_observation_invalidates_native_planning_evidence(self):
+        item = spec()
+        item["gates"]["session"]["correction"] = "terminate-session"
+        with tempfile.TemporaryDirectory() as folder, Ledger(Path(folder) / "state") as db:
+            revision = db.register(item)
+            db.record(revision, "observation", report(state=True, measurement="pg-session"))
+            db.record(revision, "observation", report(state=None, observed_at=103))
+            with patch("reconciler.service.time.time", return_value=105):
+                with self.assertRaisesRegex(ValueError, "fresh independent evidence"):
+                    plan(db, revision, item, "session")

@@ -198,6 +198,15 @@ HANDLERS = {
 def handle(config, message):
     mode = message["mode"]
     require(mode == config["mode"], "worker principal lacks requested authority")
+    if mode == "joint":
+        request = message["binding"]
+        require(config["kind"] == "file-joint" and request in config["allow"],
+                "joint capture binding outside worker policy")
+        capture = json.loads(Path(config["backend"]["file"]).read_text())
+        require(capture.get("binding") == request, "joint capture binding mismatch")
+        return {"binding": request, "source": config["source"],
+                "actual_instance": capture.get("instance"), "sequence": capture.get("sequence"),
+                "captured_at": capture.get("captured_at"), "states": capture.get("states")}
     if mode == "rotation":
         key = key_of(message)
         allowed = next((rule for rule in config["allow"] if rule["key"] == key), None)

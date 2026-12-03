@@ -9,7 +9,7 @@ import subprocess
 import time
 import uuid
 
-from .core import TERMINAL, assess, key_of, obligations, require
+from .core import TERMINAL, assess, encoded, gate_evidence, joint_binding, key_of, obligations, require
 
 
 @contextmanager
@@ -68,6 +68,8 @@ def observe(db, revision, spec, config, *, probes=False, only=None):
             db.record(revision, "observation", report)
             reports.append(report)
     if only is None:
+        if "joint_source" in spec:
+            observe_joint(db, revision, spec, config)
         for source in spec.get("rotation_sources", []):
             command = config.get("sources", {}).get(source)
             if not command or command.get("probe"):
@@ -85,13 +87,39 @@ def observe(db, revision, spec, config, *, probes=False, only=None):
     return reports
 
 
+def observe_joint(db, revision, spec, config):
+    source = spec["joint_source"]["source"]
+    request = joint_binding(spec)
+    record = {"source": source, "binding": request, "instance": None, "error": "observation-unavailable"}
+    command = config.get("sources", {}).get(source)
+    if command and not command.get("probe"):
+        try:
+            reply = invoke(command["argv"], {"mode": "joint", "binding": request})
+            encoded(reply)  # Reject non-JSON numeric values before writing to the ledger.
+            if reply.get("source") == source and reply.get("binding") == request:
+                record["instance"] = reply.get("actual_instance")
+                record.pop("error")
+                for field in ("sequence", "captured_at", "states"):
+                    record[field] = reply.get(field)
+        except (ValueError, OSError, subprocess.SubprocessError):
+            pass
+    record["observed_at"] = time.time()
+    db.record(revision, "joint-observation", record)
+
+
 def status(db, revision, spec):
     events = db.events(revision)
-    result = assess(spec, [event["data"] for event in events if event["kind"] == "observation"])
+    revisions = db.revisions(spec)
+    history = [event for record in revisions
+               for event in (events if record["revision"] == revision else db.events(record["revision"]))]
+    result = assess(spec, [event["data"] for event in events if event["kind"] == "observation"],
+                    joint=[event["data"] for event in events if event["kind"] == "joint-observation"],
+                    prior_joint=[event["data"] for event in history
+                                 if event["kind"] == "joint-observation" and event["revision"] != revision],
+                    declared_at=next(record["declared_at"] for record in revisions
+                                     if record["revision"] == revision))
     result.update(schema="authority.assessment.v1", revision=revision, subject=spec["subject"],
-                  obligations=obligations([
-                      event for record in db.revisions(spec) for event in db.events(record["revision"])
-                  ]))
+                  obligations=obligations(history))
     intended, effective, legitimacy = spec["intended"], result["effective"], result["legitimacy"]
     if ((intended, effective) in {("retired", "exercisable"), ("active", "closed")}
             or (legitimacy == "invalid" and effective == "exercisable")):
@@ -154,9 +182,8 @@ def authorize(config, request):
 
 
 def native_session_evidence(spec, gate, reports, corrector=None):
-    native = [report for report in reports if report.get("measurement") == "pg-session"
-              and report.get("source") != corrector]
-    return assess(spec, native)["gates"][gate]
+    independent = [report for report in reports if report.get("source") != corrector]
+    return gate_evidence(spec, gate, independent, time.time(), measurement="pg-session")
 
 
 def dispatch(db, config, action):

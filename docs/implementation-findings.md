@@ -104,3 +104,36 @@ No test timer, container or staging directory remained. worker-host reported
 [redacted] bytes free after cleanup. Transient allocation was not
 measured separately. The system service account, reboot persistence and the
 actual Constellation evaluator and receiver remain outside this evidence.
+
+## Coordinated evidence and cross-host recovery
+
+A coordinated producer can publish one complete gate capture for an exact
+authority key, coverage envelope, path declaration, coordinator instance, and
+set of pinned enforcement targets. Counterfoil can resolve alternative and
+conjunctive paths within that capture. It rejects a regressed sequence, a reused
+sequence with different contents, an out-of-window capture, and a capture
+contradicted by later independent gate evidence. A higher-sequence invalidation
+survives rollback of the orchestrator ledger when a fresh observation reads the
+surviving producer. The file adapter transports the assertion. The producer must
+establish simultaneity at the relevant enforcers, and ordinary workers continue
+to emit individual samples. A joint conclusion describes the capture instant
+and gives no evidence of current issuer legitimacy.
+
+The [cross-host recovery fixture](../experiments/cross-host-recovery/README.md)
+ran the actual orchestrator and a synthetic corrective worker on separate
+hosts. It cut the SSH channel after the remote fixture committed the receipt
+and changed the target, but before the delayed reply. The orchestrator kept the
+action unresolved. After the worker restarted, the remote receipt was removed
+and the target restored. The retained orchestrator ledger refused replay.
+An independently observed absence then established the postcondition without
+causal attribution. The same exercise used a shared operator SSH principal.
+It does not establish native PostgreSQL rollback behavior or simultaneous loss
+of the orchestrator ledger and corrective receipt.
+
+Regression tests cover reordered, stale, mismatched, and contradictory
+evidence, and demonstrate why a subsequent unavailable source invalidates
+that source's earlier positive PostgreSQL planning sample. These controls
+pin the reducer and recovery claims for the selected identities and transitions.
+The producer operator owns the coordination contract and any decision to admit
+a real enforcer. A native qualification run must still establish that contract
+for its own enforcement and rollback domains.

@@ -34,9 +34,9 @@ systemd scheduling, metrics, alert rules, and corrective permissions.
   requests and independently observed effects have separate ledger entries.
   Recovery preserves uncertain dispatches without replaying them.
 
-Individual observations can remain fresh across a transition. Effective
-conclusions require one sampled gate to establish the result. Independent
-samples that would require simultaneous validity remain unresolved. Discovery is
+Individual observations can remain fresh across a transition. A single gate
+can establish a scoped result. Joint conclusions require a coordinated capture,
+and independent samples alone leave joint validity unresolved. Discovery is
 partial, and the PostgreSQL native termination interface retains a PID reuse
 window. See the [implementation findings](docs/implementation-findings.md)
 and [original research brief](docs/research-brief.md) for demonstrated behavior,

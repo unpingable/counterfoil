@@ -30,7 +30,7 @@ def validate_spec(spec):
     require(spec["intended"] in {"active", "retired", "unresolved"}, "invalid intent")
     require(isinstance(spec["subject"], str) and spec["subject"], "missing subject")
     require(set(spec) <= set(KEY_FIELDS) | {"intended", "subject", "paths", "coverage", "gates",
-                                          "dependencies", "rotation_sources", "issuer_gate"}, "unknown declaration field")
+                                          "dependencies", "rotation_sources", "issuer_gate", "joint_source"}, "unknown declaration field")
     coverage = spec["coverage"]
     require(isinstance(coverage["complete"], bool) and bool(coverage["envelope"]), "missing coverage envelope")
     paths = spec["paths"]
@@ -49,6 +49,14 @@ def validate_spec(spec):
                 and gate["max_age"] > 0, "invalid freshness window")
         require(not set(gate) - {"instance", "sources", "max_age", "target", "correction"},
                 "unknown gate declaration field")
+    if "joint_source" in spec:
+        rule = spec["joint_source"]
+        require(isinstance(rule, dict) and set(rule) == {"source", "instance", "max_age"}
+                and all(isinstance(rule[k], str) and rule[k] for k in ("source", "instance"))
+                and finite(rule["max_age"]) and rule["max_age"] > 0, "invalid joint source")
+        require(all(rule["source"] not in gate["sources"] for gate in gates.values())
+                and rule["source"] not in spec.get("rotation_sources", []),
+                "joint source must have a dedicated worker")
     return spec
 
 
@@ -141,11 +149,15 @@ class Ledger:
         """).fetchall()
 
 
+def finite(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
 def _valid_until(expiry, now):
-    return type(expiry) in (int, float) and math.isfinite(expiry) and now <= expiry
+    return finite(expiry) and now <= expiry
 
 
-def gate_evidence(spec, gate, reports, now):
+def gate_evidence(spec, gate, reports, now, *, measurement=None):
     rule = spec["gates"][gate]
     latest = {}
     conflicts = set()
@@ -154,7 +166,7 @@ def gate_evidence(spec, gate, reports, now):
         if report.get("gate") != gate or source not in rule["sources"]:
             continue
         at = report.get("observed_at")
-        if isinstance(at, (int, float)) and math.isfinite(at):
+        if finite(at):
             previous = latest.get(source)
             if previous is None or at > previous["observed_at"]:
                 latest[source] = report
@@ -182,6 +194,8 @@ def gate_evidence(spec, gate, reports, now):
             traces[source] = "stale-or-future"
         elif type(report.get("state")) is not bool:
             traces[source] = "unavailable"
+        elif measurement is not None and report.get("measurement") != measurement:
+            traces[source] = "wrong-measurement"
         else:
             traces[source] = "open" if report["state"] else "blocked"
             signals.append(report["state"])
@@ -191,7 +205,68 @@ def gate_evidence(spec, gate, reports, now):
             "reason": "established" if signals else "insufficient-evidence", "sources": traces}
 
 
-def assess(spec, reports, now=None):
+def joint_binding(spec):
+    names = sorted({gate for path in spec["paths"] for gate in path})
+    return {
+        **key_of(spec),
+        "instance": spec["joint_source"]["instance"],
+        "gates": {name: {"instance": spec["gates"][name]["instance"],
+                         "target": spec["gates"][name].get("target", {})} for name in names},
+        "paths": spec["paths"],
+        "coverage": spec["coverage"],
+    }
+
+
+def joint_evidence(spec, records, reports, now, prior, declared_at):
+    rule = spec["joint_source"]
+    candidates = [r for r in records if r.get("source") == rule["source"] and finite(r.get("observed_at"))]
+    if not candidates:
+        return {"reason": "missing"}
+    latest_time = max(r["observed_at"] for r in candidates)
+    latest = [r for r in candidates if r["observed_at"] == latest_time]
+    sample = latest[0]
+    if any(r != sample for r in latest):
+        return {"reason": "conflicting-same-time"}
+    if sample.get("error") == "observation-unavailable":
+        return {"reason": "unavailable"}
+    binding = joint_binding(spec)
+    if sample.get("binding") != binding or sample.get("instance") != rule["instance"]:
+        return {"reason": "wrong-binding-or-instance"}
+    sequence = sample.get("sequence")
+    captured = sample.get("captured_at")
+    if type(sequence) is not int or sequence < 0 or not finite(captured):
+        return {"reason": "unavailable"}
+    bound = [r for r in (*candidates, *prior)
+             if r.get("source") == rule["source"] and r.get("binding") == binding
+             and r.get("instance") == rule["instance"] and type(r.get("sequence")) is int]
+    if sequence < max(r["sequence"] for r in bound):
+        return {"reason": "sequence-regressed"}
+    states = sample.get("states")
+    if any((r.get("captured_at"), r.get("states")) != (captured, states)
+           for r in bound if r["sequence"] == sequence):
+        return {"reason": "conflicting-sequence"}
+    if not declared_at <= captured <= latest_time <= now or now - captured > rule["max_age"]:
+        return {"reason": "stale-or-future"}
+    if any(r["sequence"] < sequence and finite(r.get("captured_at")) and r["captured_at"] > captured
+           for r in bound):
+        return {"reason": "capture-time-regressed"}
+    if states is None:
+        return {"reason": "invalidated"}
+    if not isinstance(states, dict) or states.keys() != binding["gates"].keys() or any(
+        type(state) is not bool for state in states.values()
+    ):
+        return {"reason": "invalid-gate-set"}
+    for report in reports:
+        at, gate = report.get("observed_at"), report.get("gate")
+        if not finite(at) or not captured <= at <= now or gate not in states:
+            continue
+        evidence = gate_evidence(spec, gate, [report], at)
+        if evidence["state"] is not None and evidence["state"] != states[gate]:
+            return {"reason": "superseded-by-gate-evidence"}
+    return {"reason": "established", "sequence": sequence, "captured_at": captured, "states": states}
+
+
+def assess(spec, reports, now=None, *, joint=(), prior_joint=(), declared_at=0):
     now = time.time() if now is None else now
     evidence = {gate: gate_evidence(spec, gate, reports, now) for gate in spec["gates"]}
     states = {gate: result["state"] for gate, result in evidence.items()}
@@ -219,6 +294,18 @@ def assess(spec, reports, now=None):
         if (coverage["complete"] and all(state == "blocked" for state in path_states)
                 or any(all(states[gate] is True for gate in path) for path in paths)):
             basis = "joint-validity-unestablished"
+    coordinated = None
+    if "joint_source" in spec:
+        coordinated = joint_evidence(spec, joint, reports, now, prior_joint, declared_at)
+    if coordinated and "states" in coordinated:
+        together = coordinated["states"]
+        joint_paths = ["blocked" if any(not together[gate] for gate in path) else "open" for path in paths]
+        if "open" in joint_paths:
+            verdict, basis, witness = "exercisable", "joint-observation", None
+        elif coverage["complete"] or together.get(fence) is False:
+            verdict, basis, witness = "closed", "joint-observation", None
+        if basis == "joint-observation":
+            path_states = joint_paths
     issuer = evidence.get(spec.get("issuer_gate"), {}).get("state")
     legitimacy = "current" if issuer is True else "invalid" if issuer is False else "unresolved"
     return {
@@ -226,7 +313,12 @@ def assess(spec, reports, now=None):
         "paths": [{"gates": p, "state": st} for p, st in zip(spec["paths"], path_states)],
         "declared_intent": spec["intended"], "coverage": coverage,
         "witness_gate": witness,
-        "coherence_limit": "effective verdict describes one gate sample, with no claim of continuing validity",
+        **({"joint": coordinated} if coordinated is not None else {}),
+        "coherence_limit": (
+            "effective verdict describes the coordinated capture, with no claim of continuing validity"
+            if basis == "joint-observation" else
+            "effective verdict describes one gate sample, with no claim of continuing validity"
+        ),
         "assessed_at": now,
     }
 
