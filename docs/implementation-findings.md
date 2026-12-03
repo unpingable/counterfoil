@@ -42,3 +42,37 @@ provides an installable path for periodic measurement and atomic textfile
 projection. Live collection, alert routing and the operator drill remain to be
 exercised on a disposable estate. The owner retains the decision to admit
 consequential actions after independent review.
+
+### worker-host disposable follow-up, 2026-12-02
+
+The [projection replay](../experiments/observation-projection/README.md) on
+worker-host used rootless Podman, Redis, node_exporter 1.7.0 and Prometheus 2.45.3.
+The textfile scrape reported `exercisable` and the unresolved alert was clear.
+After Redis shutdown it reported `unresolved` and the alert fired. After Redis
+restart the ledger reported `wrong-instance` and the alert remained firing.
+There was no external alert receiver. The systemd service was outside this
+replay.
+
+Initial apparatus attempts failed before producing that result. worker-host lacked
+Podman's optional init helper, and removing all capabilities from the
+unprivileged container prevented apt's UID transition. After package
+bootstrap, the Ubuntu redis-py 4.3.4 client failed in the actual worker because
+it rejected `single_connection_client`. The offline replay used the project's
+pinned redis-py 5.2.1 and passed with the real Redis and collector processes.
+The failed attempts remain failures. The final replay establishes a disposable
+scrape and alert-evaluation path.
+
+In the [cross-host drill](../experiments/cross-host-observation/README.md),
+observer-host reopened the ledger on every observation and invoked the worker on
+worker-host through SSH. It recorded `open`, `unavailable` after a bounded remote
+command timeout, `wrong-instance` after a witness substitution, and `open`
+after recovery. The worker used synthetic input under the SSH operator's
+identity. A real network partition and independent corrective worker and
+receipt-store rollback remain outside this evidence.
+
+All disposable containers and staging directories were removed. The existing
+QEMU guest remained running. worker-host had [redacted] bytes available on its
+root filesystem after cleanup. It has no separate `/data` mount. Transient
+container allocation was not measured separately. The repository owner
+retains the replay inputs and the decision on admission to a persistent
+Constellation trial.

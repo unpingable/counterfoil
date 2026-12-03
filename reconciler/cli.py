@@ -9,6 +9,7 @@ import sys
 import time
 
 from .core import KEY_FIELDS, Ledger
+from .impact import impact
 from .metrics import render
 from .service import binding, dispatch, exclusive, observe, plan, recover, status, verify
 
@@ -74,6 +75,8 @@ def main():
         commands.add_parser(name).add_argument("action")
     commands.add_parser("recover")
     commands.add_parser("metrics")
+    impact_command = commands.add_parser("impact")
+    impact_command.add_argument("grant_generation", metavar="GRANT/GENERATION")
     cycle = commands.add_parser("run")
     cycle.add_argument("--interval", type=float, default=0)
     cycle.add_argument("--probe", action="store_true")
@@ -108,6 +111,11 @@ def execute(db, config, args):
     command = args.command
     if command == "register":
         return {"revision": db.register(read(args.declaration))}
+    if command == "impact":
+        grant, separator, generation = args.grant_generation.rpartition("/")
+        if not separator or not grant or not generation:
+            raise ValueError("impact requires GRANT/GENERATION")
+        return impact(db, grant, generation)
     if command == "metrics":
         return render([status(db, *db.intent(key)) for key in db.keys()], time.time())
     if command == "recover":

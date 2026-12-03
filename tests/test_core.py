@@ -74,6 +74,13 @@ class EvidenceTest(unittest.TestCase):
         self.assertEqual(result["effective"], "closed")
         self.assertEqual(result["witness_gate"], "session")
 
+    def test_reordered_reports_cannot_resurrect_invalidated_source(self):
+        older = report(state=True, observed_at=100)
+        unavailable = report(state=None, observed_at=103)
+        result = assess(spec(), [unavailable, older], 105)
+        self.assertEqual(result["effective"], "unresolved")
+        self.assertEqual(result["gates"]["session"]["sources"]["observer"], "unavailable")
+
     def test_history_and_intent_survive_reopen(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "test.db"

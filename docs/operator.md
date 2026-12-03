@@ -124,7 +124,9 @@ history for the scope of that determination.
 
 When establishing the result requires combining independent samples,
 `effective` is `unresolved` with basis `joint-validity-unestablished`.
-Individual gate results remain available. A path can show a sampled blocker
+A cycle records a source as unavailable when its command is absent or its probe
+is disabled. This supersedes that source's earlier samples. Individual gate
+results remain available. A path can show a sampled blocker
 even when closure across all paths is unresolved. Worker-provided
 `valid_until` is a freshness cap. The current worker protocol supplies no
 joint validity proof.
@@ -186,3 +188,15 @@ Disable observation with `systemctl disable --now authority-observe.timer`
 and `systemctl stop authority-observe.service`. Withdraw that host's metrics
 from collection or remove the old `authority.prom` projection. The ledger
 remains in the private state directory for inspection.
+
+## Inspect declared impact
+
+Run `authority --db "$STATE" impact billing-db/C0` to traverse reverse
+dependency and derivation links from all registered operation/scope records for
+the grant generation. For a traversable link, specify the target's exact
+`grant`, `generation`, `operation`, and `scope` alongside its `relation`
+(`depends-on` or `derived-from`). The report lists reachable declarations
+once, including cycles, with scoped assessments, unresolved gates, and
+obligations. Older links with only a grant name appear as unresolved when
+relevant. Discovery coverage is partial because this command reads the local
+inventory. Its output leaves retirement unestablished.

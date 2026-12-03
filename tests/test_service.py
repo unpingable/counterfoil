@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from reconciler.core import Ledger
-from reconciler.service import binding, dispatch, plan, recover, verify
+from reconciler.service import binding, dispatch, observe, plan, recover, status, verify
 from test_core import report, spec
 
 
@@ -54,3 +54,17 @@ class ActionTest(unittest.TestCase):
                 with patch("reconciler.service.invoke") as worker:
                     self.assertEqual(dispatch(database, config, action), "cancelled")
                     worker.assert_not_called()
+
+
+class ObservationTest(unittest.TestCase):
+    def test_removed_source_supersedes_unexpired_evidence(self):
+        item = spec()
+        with tempfile.TemporaryDirectory() as folder, Ledger(Path(folder) / "state") as db:
+            revision = db.register(item)
+            db.record(revision, "observation", report(state=True))
+            with patch("reconciler.service.time.time", return_value=105):
+                self.assertEqual(status(db, revision, item)["effective"], "exercisable")
+                observe(db, revision, item, {})
+                result = status(db, revision, item)
+        self.assertEqual(result["effective"], "unresolved")
+        self.assertEqual(result["gates"]["session"]["sources"]["observer"], "unavailable")

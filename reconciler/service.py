@@ -43,10 +43,13 @@ def observe(db, revision, spec, config, *, probes=False, only=None):
         request = binding(spec, gate)
         for source in rule["sources"]:
             command = config.get("sources", {}).get(source)
-            if command is None or command.get("probe", False) and not probes:
-                continue
             started = time.time()
             report = dict(request, source=source, subject=spec["subject"], observed_at=started, state=None)
+            if command is None or command.get("probe", False) and not probes:
+                report["error"] = "source-not-enabled"
+                db.record(revision, "observation", report)
+                reports.append(report)
+                continue
             try:
                 reply = invoke(command["argv"], dict(request, mode="probe" if command.get("probe") else "observe"))
                 if reply.get("source") != source or reply.get("binding") != request:
