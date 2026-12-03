@@ -14,14 +14,21 @@ podman run --rm --pull never --memory 1g --pids-limit 128 \
     bash /src/experiments/observation-projection/drill.sh
 ```
 
-The drill uses the project's pinned Redis worker dependency. It projects one
-observed Redis ACL through the actual authority CLI and node_exporter textfile
-collector. A disposable Prometheus evaluates the freshness-filtered alert.
-Expect an exercisable sample with the alert clear, unresolved with the alert
-firing after Redis shutdown, and unresolved with a wrong-instance diagnostic
-after Redis restarts.
+The drill uses the project's pinned Redis worker dependency. It projects a
+Redis ACL assessment through the real authority CLI and node_exporter textfile
+collector. Disposable Prometheus loads the same alert rules shipped in
+`deploy`. Alertmanager delivers firing events to a loopback webhook, and the
+drill verifies receipt for each injected condition:
 
-The drill covers textfile scraping and alert evaluation in a single disposable
-host environment. It does not involve the production Constellation collector or
-notification routes. A systemd timer, sustained monitoring, and notification
-delivery require separate verification.
+- Shutting down Redis produces a fresh unresolved assessment. Restarting Redis
+  with a new identity leaves the verdict unresolved and reports wrong-instance.
+- Replacing the projection timestamp with an old value fires the stale
+  projection alert and clears the fresh unresolved alert.
+- Removing the file fires the missing projection alert while node_exporter
+  remains reachable.
+- Stopping node_exporter changes the alert to a failed scrape.
+
+The drill covers scraping, evaluation and webhook delivery in one disposable
+host environment. It does not involve the production Constellation collector
+or notification routes. A persistent systemd timer and sustained monitoring
+require separate verification.

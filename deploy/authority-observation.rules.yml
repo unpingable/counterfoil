@@ -1,0 +1,31 @@
+groups:
+  - name: authority-observation
+    rules:
+      - alert: AuthorityObservationUnresolved
+        expr: |
+          authority_reconciler_effective_state{authority_projection="enabled",state="unresolved"} == 1
+          and on(job,instance) (up{authority_projection="enabled"} == 1)
+          and on(job,instance) (time() - authority_reconciler_assessment_generated_timestamp_seconds{authority_projection="enabled"} < 120)
+          and on(job,instance) (time() - authority_reconciler_assessment_generated_timestamp_seconds{authority_projection="enabled"} >= -5)
+        annotations:
+          summary: "Authority assessment is unresolved for {{ $labels.grant }}/{{ $labels.generation }}"
+      - alert: AuthorityProjectionStale
+        expr: |
+          (
+            time() - authority_reconciler_assessment_generated_timestamp_seconds{authority_projection="enabled"} >= 120
+            or
+            time() - authority_reconciler_assessment_generated_timestamp_seconds{authority_projection="enabled"} < -5
+          )
+          and on(job,instance) (up{authority_projection="enabled"} == 1)
+        annotations:
+          summary: "Authority projection on {{ $labels.instance }} is stale or ahead of the evaluator clock"
+      - alert: AuthorityProjectionMissing
+        expr: |
+          up{authority_projection="enabled"} == 1
+          unless on(job,instance) authority_reconciler_assessment_generated_timestamp_seconds{authority_projection="enabled"}
+        annotations:
+          summary: "Authority projection is missing from {{ $labels.instance }}"
+      - alert: AuthorityProjectionTargetDown
+        expr: up{authority_projection="enabled"} == 0
+        annotations:
+          summary: "The collector for the authority projection on {{ $labels.instance }} is unreachable"

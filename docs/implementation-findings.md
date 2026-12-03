@@ -76,3 +76,31 @@ root filesystem after cleanup. It has no separate `/data` mount. Transient
 container allocation was not measured separately. The repository owner
 retains the replay inputs and the decision on admission to a persistent
 Constellation trial.
+
+### worker-host alert delivery and timer replay, 2026-12-02
+
+The [projection replay](../experiments/observation-projection/README.md) loaded
+the shipped rules and delivered these alerts from disposable Prometheus through
+Alertmanager to a loopback webhook:
+
+| Fixture observation | Alert delivered |
+|---|---|
+| Redis stopped; a new projection reported unresolved | `AuthorityObservationUnresolved` |
+| The retained projection's timestamp was set to an old value | `AuthorityProjectionStale` |
+| The projection file was removed while the collector was reachable | `AuthorityProjectionMissing` |
+| node_exporter stopped responding | `AuthorityProjectionTargetDown` |
+
+Before injection, the observed Redis state was exercisable and no alert fired.
+A Redis restart with a new instance still reported unresolved and identified
+the instance mismatch. The disposable webhook received each expected alert.
+No Constellation notification route was changed or contacted.
+
+The [transient systemd replay](../experiments/observation-timer/README.md)
+published two successive unresolved projections using the shipped writer.
+The first replay published twice, then returned a cleanup failure because
+systemd had automatically unloaded the idle oneshot service. The second
+replay stopped the timer, accounted for the unloaded service and passed.
+No test timer, container or staging directory remained. worker-host reported
+[redacted] bytes free after cleanup. Transient allocation was not
+measured separately. The system service account, reboot persistence and the
+actual Constellation evaluator and receiver remain outside this evidence.

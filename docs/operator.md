@@ -147,6 +147,16 @@ fi
 
 Expose only approved nonsecret grant labels. Include the projection timestamp in alert freshness conditions. The JSON history carries evidence details and action outcomes. A Constellation operator can request a run through an installed, fixed entry point using observation-only credentials or a separately approved correction role. Constellation does not need this repository at runtime. No live collector rules, deployment wiring, or NQ profiles changed in this increment.
 
+The [observation alert rules](../deploy/authority-observation.rules.yml) select
+node_exporter scrape targets marked `authority_projection: enabled`. Set that
+target label only where a projection is expected. Keep each `job` and
+`instance` pair unique within the evaluator. The rules distinguish a fresh
+unresolved assessment, a stale or future timestamp, a missing projection on a
+reachable collector, and a failed scrape. The sample age limit is 120 seconds
+with five seconds of future clock tolerance. Adjust those values if the
+observation and collection intervals require it. Keep monitoring inventory in
+its existing deployment system so a removed scrape target is still detectable.
+
 ### Schedule observation on a disposable Linux host
 
 Install the orchestrator at `/opt/authority/bin/authority` using a virtual environment
@@ -187,7 +197,9 @@ timer interval and collection delay. Use `show` for gate diagnostics and
 Disable observation with `systemctl disable --now authority-observe.timer`
 and `systemctl stop authority-observe.service`. Withdraw that host's metrics
 from collection or remove the old `authority.prom` projection. The ledger
-remains in the private state directory for inspection.
+remains in the private state directory for inspection. The
+[transient timer drill](../experiments/observation-timer/README.md) exercises
+repeated publication under a user systemd manager with temporary state.
 
 ## Inspect declared impact
 
