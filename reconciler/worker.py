@@ -104,15 +104,23 @@ def redis_acl(settings, request):
         instance = conn.info("server")["run_id"]
         if instance != request["instance"]:
             return instance, None
+        denied = (
+            "This user has no permissions to run the 'get' command",
+            f"This user has no permissions to access the '{key}' key",
+        )
         try:
             answer = conn.execute_command("ACL", "DRYRUN", user, "GET", key)
         except redis.ResponseError as error:
             message = str(error)
-            if ("has no permissions" in message or "has no access" in message
-                    or "User not found" in message):
+            if message in (*denied, f"User '{user}' not found"):
                 return instance, False
             return instance, None
-        return instance, True if answer in (b"OK", "OK") else None
+        if isinstance(answer, bytes):
+            answer = answer.decode("utf-8", errors="replace")
+        if answer == "OK":
+            return instance, True
+        return instance, False if answer in denied else None
+
 
 
 def redis_probe(settings, request):

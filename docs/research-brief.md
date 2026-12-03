@@ -1,7 +1,7 @@
 # Research: Authority-Aware Credential Lifecycle Management
 
-**Classification:** Applied research / cross-project exploration  
-**Related projects:** ABSD, Constellation  
+**Classification:** Applied research / cross-project exploration
+**Related projects:** ABSD, Constellation
 **Initial target:** Conventional Linux infrastructure
 
 ## Motivation
