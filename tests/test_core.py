@@ -42,6 +42,38 @@ class EvidenceTest(unittest.TestCase):
         item["paths"] = [["session", "other"]]
         self.assertEqual(assess(item, [report()], 105)["effective"], "closed")
 
+    def test_alternative_paths_can_stay_open_between_blocked_samples(self):
+        item = spec()
+        item["gates"]["other"] = item["gates"]["session"]
+        item["paths"] = [["session"], ["other"]]
+        timeline = [(False, True), (True, True), (True, False)]
+        self.assertTrue(all(any(states) for states in timeline))
+        observed = [report(state=timeline[0][0]),
+                    report(gate="other", observed_at=103, state=timeline[-1][1])]
+        result = assess(item, observed, 105)
+        self.assertEqual(result["effective"], "unresolved")
+        self.assertEqual(result["basis"], "joint-validity-unestablished")
+
+    def test_required_gates_can_open_without_ever_opening_together(self):
+        item = spec()
+        item["gates"]["other"] = item["gates"]["session"]
+        item["paths"] = [["session", "other"]]
+        timeline = [(True, False), (False, False), (False, True)]
+        self.assertFalse(any(all(states) for states in timeline))
+        observed = [report(state=timeline[0][0]),
+                    report(gate="other", observed_at=103, state=timeline[-1][1])]
+        result = assess(item, observed, 105)
+        self.assertEqual(result["effective"], "unresolved")
+        self.assertEqual(result["basis"], "joint-validity-unestablished")
+
+    def test_one_sampled_blocker_can_cover_every_declared_path(self):
+        item = spec()
+        item["gates"]["other"] = item["gates"]["session"]
+        item["paths"] = [["session"], ["session", "other"]]
+        result = assess(item, [report()], 105)
+        self.assertEqual(result["effective"], "closed")
+        self.assertEqual(result["witness_gate"], "session")
+
     def test_history_and_intent_survive_reopen(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "test.db"

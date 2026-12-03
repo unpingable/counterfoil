@@ -187,32 +187,38 @@ def assess(spec, reports, now=None):
     now = time.time() if now is None else now
     evidence = {gate: gate_evidence(spec, gate, reports, now) for gate in spec["gates"]}
     states = {gate: result["state"] for gate, result in evidence.items()}
+    paths = [set(path) for path in spec["paths"]]
     path_states = [
         "blocked" if any(states[gate] is False for gate in path)
-        else "open" if all(states[gate] is True for gate in path)
+        else "open" if len(path) == 1 and all(states[gate] is True for gate in path)
         else "unresolved"
-        for path in spec["paths"]
+        for path in paths
     ]
     coverage = spec["coverage"]
-    if "open" in path_states:
-        verdict = "exercisable"
-        basis = "known-open-path"
-    elif states.get(coverage.get("common_fence")) is False:
-        verdict = "closed"
-        basis = "declared-common-fence"
-    elif coverage["complete"] and all(state == "blocked" for state in path_states):
-        verdict = "closed"
-        basis = "all-covered-paths-blocked"
+    fence = coverage.get("common_fence")
+    blockers = sorted(gate for gate in set.intersection(*paths) if states[gate] is False)
+    open_gates = sorted(next(iter(path)) for path, state in zip(paths, path_states) if state == "open")
+    witness = None
+    if open_gates:
+        verdict, basis, witness = "exercisable", "known-open-path", open_gates[0]
+    elif states.get(fence) is False:
+        verdict, basis, witness = "closed", "declared-common-fence", fence
+    elif coverage["complete"] and blockers:
+        verdict, basis, witness = "closed", "all-covered-paths-blocked", blockers[0]
     else:
         verdict = "unresolved"
         basis = "insufficient-evidence-or-coverage"
+        if (coverage["complete"] and all(state == "blocked" for state in path_states)
+                or any(all(states[gate] is True for gate in path) for path in paths)):
+            basis = "joint-validity-unestablished"
     issuer = evidence.get(spec.get("issuer_gate"), {}).get("state")
     legitimacy = "current" if issuer is True else "invalid" if issuer is False else "unresolved"
     return {
         **key_of(spec), "effective": verdict, "legitimacy": legitimacy, "basis": basis, "gates": evidence,
         "paths": [{"gates": p, "state": st} for p, st in zip(spec["paths"], path_states)],
         "declared_intent": spec["intended"], "coverage": coverage,
-        "coherence_limit": "observations from bounded live sample windows, no distributed snapshot",
+        "witness_gate": witness,
+        "coherence_limit": "effective verdict describes one gate sample, with no claim of continuing validity",
         "assessed_at": now,
     }
 

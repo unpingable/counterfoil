@@ -1,0 +1,16 @@
+[Unit]
+Description=Observe declared authority and project Prometheus metrics
+
+[Service]
+Type=oneshot
+User=authority
+Group=authority
+StateDirectory=authority
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/authority-metrics
+ExecStart=/opt/authority/bin/authority-observe /opt/authority/bin/authority /var/lib/authority/ledger.db /etc/authority/observation.json /var/lib/authority-metrics

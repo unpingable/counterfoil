@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" != 4 ]; then
+    echo 'usage: authority-observe AUTHORITY LEDGER CONFIG TEXTFILE_DIRECTORY' >&2
+    exit 2
+fi
+
+authority=$1
+ledger=$2
+config=$3
+directory=$4
+
+"$authority" --db "$ledger" --config "$config" run >/dev/null
+
+temporary=$(mktemp "$directory/authority.XXXXXX")
+trap 'rm -f -- "$temporary"' EXIT
+trap 'exit 1' HUP INT TERM
+"$authority" --db "$ledger" metrics > "$temporary"
+chmod 0644 "$temporary"
+mv -fT -- "$temporary" "$directory/authority.prom"

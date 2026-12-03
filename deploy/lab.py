@@ -501,7 +501,7 @@ class Lab:
         assert not self.retained_effect()
         assert self.admin.execute("SELECT count(*) FROM authority_reconcile.requests").fetchone()[0] == 1
         metrics = self.cli(None, "metrics", check=False)
-        assert metrics.returncode == 0 and 'state="exercisable"} 1' in metrics.stdout
+        assert metrics.returncode == 0 and 'state="unresolved"} 1' in metrics.stdout
         cycle = self.cli(self.full, "run", "--auto")
         assert cycle["actions"] == [] and any(x["schema"] == "authority.assessment.v1" for x in cycle["assessments"])
 
@@ -522,7 +522,7 @@ class Lab:
         assert redis_effect and not pg_effect
         either_read, both_read = self.release_marker("either"), self.release_marker("both")
         assert (either_read, both_read) == (42, None)
-        assert self.status(self.full, db=either, probes=True)["effective"] == "exercisable"
+        assert self.status(self.full, db=either, probes=True)["effective"] == "unresolved"
         self.radmin.execute_command("ACL", "SETUSER", "reader", "-get")
         try:
             self.redis_effect()
@@ -530,7 +530,10 @@ class Lab:
             redis_denied = True
         else:
             redis_denied = False
-        assert redis_denied and self.status(self.full, db=either, probes=True)["effective"] == "closed"
+        assert redis_denied
+        after_denial = self.status(self.full, db=either, probes=True)
+        assert after_denial["effective"] == "unresolved"
+        assert after_denial["basis"] == "joint-validity-unestablished"
 
         stale = self.root / "stale.db"
         stale_spec = dict(self.spec, paths=[["session"]], gates={

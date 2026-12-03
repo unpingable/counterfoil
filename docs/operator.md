@@ -112,6 +112,23 @@ Use `run --interval 30` for periodic observation, or `run` for one pass. Add `--
 
 After an interruption, `recover` records unresolved dispatches. `run` also does this and attempts fresh observation for pending effects, including actions from older revisions. It never resends an uncertain request. An accepted corrective response means signaling was accepted by the native guard. Verified absence establishes the target postcondition. Other agents or natural exit may have caused it. If the verifier is unavailable, use `action` and `history` to inspect the unresolved record, re-establish independent visibility and call `verify`.
 
+## Interpret composed assessments
+
+A fresh gate sample describes a scoped read taken during one observation.
+Freshness controls how long the sample stays eligible. It provides no guarantee
+that the state persisted through another gate's observation. An effective verdict
+of `exercisable` identifies a sampled open one-gate path. A `closed` verdict
+identifies a sampled blocked common fence or one sampled blocker shared by every
+path in a complete declaration. Read `witness_gate` and the matching observation
+history for the scope of that determination.
+
+When establishing the result requires combining independent samples,
+`effective` is `unresolved` with basis `joint-validity-unestablished`.
+Individual gate results remain available. A path can show a sampled blocker
+even when closure across all paths is unresolved. Worker-provided
+`valid_until` is a freshness cap. The current worker protocol supplies no
+joint validity proof.
+
 ## Constellation consumption
 
 The supported interface is the versioned `authority.assessment.v1` JSON returned by `show` and each assessment in `run`. The `metrics` command re-evaluates freshness when it produces Prometheus output for a node exporter textfile collector. An operator can schedule the projection with an atomic rename and consume it through existing node exporter and vmalert paths:
@@ -127,3 +144,45 @@ fi
 ```
 
 Expose only approved nonsecret grant labels. Include the projection timestamp in alert freshness conditions. The JSON history carries evidence details and action outcomes. A Constellation operator can request a run through an installed, fixed entry point using observation-only credentials or a separately approved correction role. Constellation does not need this repository at runtime. No live collector rules, deployment wiring, or NQ profiles changed in this increment.
+
+### Schedule observation on a disposable Linux host
+
+Install the orchestrator at `/opt/authority/bin/authority` using a virtual environment
+at `/opt/authority`. Install [the projection script](../deploy/authority-observe)
+at `/opt/authority/bin/authority-observe` and [the service](../deploy/authority-observe.service)
+and [timer](../deploy/authority-observe.timer) under `/etc/systemd/system`.
+Keep those installed files root-owned. Create an unprivileged `authority` system
+user and group. Give that account read access to `/etc/authority/observation.json`
+and only the worker configuration and transport needed for observation. Leave out
+correction policies and probe credentials. The unit's command runs with neither
+`--probe` nor `--auto`.
+
+Provision the private ledger directory and a separate collector directory. Run
+these commands on the disposable host as an administrator after provisioning the
+account and installing the files:
+
+```sh
+install -d -m 0700 -o authority -g authority /var/lib/authority
+install -d -m 0755 -o authority -g authority /var/lib/authority-metrics
+runuser -u authority -- /opt/authority/bin/authority --db /var/lib/authority/ledger.db register grant.json
+systemctl daemon-reload
+systemctl start authority-observe.service
+systemctl enable --now authority-observe.timer
+systemctl status authority-observe.timer
+journalctl -u authority-observe.service
+```
+
+Provide `grant.json` at a path the service account can read. Configure the
+disposable node_exporter textfile collector to read
+`/var/lib/authority-metrics`, or adapt the unit's projection destination to a
+directory already read by the collector and writable by this account. A failed
+cycle leaves the previous projection intact. Treat a missing projection, a stale
+projection timestamp, and a freshly reported `unresolved` verdict as distinct
+conditions. Set the stale threshold against the longest expected cycle plus the
+timer interval and collection delay. Use `show` for gate diagnostics and
+`history` for the underlying observations.
+
+Disable observation with `systemctl disable --now authority-observe.timer`
+and `systemctl stop authority-observe.service`. Withdraw that host's metrics
+from collection or remove the old `authority.prom` projection. The ledger
+remains in the private state directory for inspection.

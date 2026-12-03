@@ -24,3 +24,21 @@ Native Vault audit, PostgreSQL authentication and backend inspection, Redis ACL 
 This implementation uses fresh samples. It has no consistent distributed snapshot, live topology discovery, or automatic grant restoration. PostgreSQL intent updates can be serialized, while the native PID signaling limitation in the [runbook](operator.md) still applies. The restart test covers orchestrator loss, not independent rollback of the remote corrective worker or its receipt table. The installer and transport support distinct hosts, while this run used distinct UIDs on one disposable host. Expanding to a multi-host partition campaign and stronger backend-specific fencing are follow-up work. General settlement stays with its independently authorized owner.
 
 Reconciliation and restoration transitions are covered by deterministic runtime controls and small executable inference tests. A bounded path model suffices for the tested topology. It does not cover hidden routes, Byzantine workers, concurrent authority transitions, or escrow expiry races outside the sampled scope. The repository owner decides whether to admit the implementation to a wider trial and owns the retained redacted evidence.
+
+## Alpha continuation
+
+The lab results above describe the reviewed `fcd1566` implementation. Its
+composition result used eligibility windows for each sample. The reducer now
+requires one scoped sample to suffice for an effective verdict. The regression
+controls in [the reducer tests](../tests/test_core.py) exercise staggered
+alternative-path failures and staggered conjunctive successes. They also
+establish that a single blocker shared by every covered path remains sufficient
+for sampled closure. They specifically cover the reducer over declared gates
+with boolean observations. They give no continuing validity guarantee across
+worker calls, and the current worker protocol carries no such guarantee.
+
+The [observation timer](operator.md#schedule-observation-on-a-disposable-linux-host)
+provides an installable path for periodic measurement and atomic textfile
+projection. Live collection, alert routing and the operator drill remain to be
+exercised on a disposable estate. The owner retains the decision to admit
+consequential actions after independent review.
