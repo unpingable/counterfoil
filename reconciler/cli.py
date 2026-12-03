@@ -12,7 +12,7 @@ import time
 from .core import KEY_FIELDS, Ledger
 from .impact import impact, render_text
 from .metrics import render
-from .service import binding, dispatch, exclusive, observe, plan, recover, status, verify
+from .service import binding, dispatch, exclusive, observe, plan, recover, require_admission, status, verify
 
 
 def read(path):
@@ -46,6 +46,7 @@ def run_cycle(db, config, *, probes, auto):
                 if previous:
                     continue  # One machine dispatch per declared revision and target.
                 try:
+                    require_admission(policy)
                     action = plan(db, revision, spec, gate)
                 except ValueError as error:
                     result["actions"].append({"gate": gate, "status": "not-requested", "reason": str(error)})

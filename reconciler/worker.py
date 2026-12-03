@@ -195,15 +195,35 @@ HANDLERS = {
 }
 
 
+def pg_joint(settings, request):
+    import psycopg
+    from psycopg.types.json import Jsonb
+
+    with psycopg.connect(settings["dsn"], connect_timeout=3, autocommit=True,
+                         options="-c statement_timeout=5500") as conn:
+        instance = conn.execute(PG_INSTANCE).fetchone()[0]
+        if instance != request["instance"]:
+            return {"instance": instance}
+        row = conn.execute(
+            "SELECT sequence, captured_at, states FROM counterfoil_joint.capture(%s)", (Jsonb(request),)
+        ).fetchone()
+        if row is None:
+            return {"instance": instance}
+        return dict(zip(("sequence", "captured_at", "states"), row), instance=instance)
+
+
 def handle(config, message):
     mode = message["mode"]
     require(mode == config["mode"], "worker principal lacks requested authority")
     if mode == "joint":
         request = message["binding"]
-        require(config["kind"] == "file-joint" and request in config["allow"],
-                "joint capture binding outside worker policy")
-        capture = json.loads(Path(config["backend"]["file"]).read_text())
-        require(capture.get("binding") == request, "joint capture binding mismatch")
+        require(request in config["allow"], "joint capture binding outside worker policy")
+        if config["kind"] == "pg-joint":
+            capture = pg_joint(config["backend"], request)
+        else:
+            require(config["kind"] == "file-joint", "unsupported joint capture adapter")
+            capture = json.loads(Path(config["backend"]["file"]).read_text())
+            require(capture.get("binding") == request, "joint capture binding mismatch")
         return {"binding": request, "source": config["source"],
                 "actual_instance": capture.get("instance"), "sequence": capture.get("sequence"),
                 "captured_at": capture.get("captured_at"), "states": capture.get("states")}

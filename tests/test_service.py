@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from reconciler.cli import run_cycle
 from reconciler.core import Ledger
 from reconciler.service import binding, dispatch, observe, plan, recover, status, verify
 from test_core import report, spec
@@ -79,3 +80,40 @@ class ObservationTest(unittest.TestCase):
             with patch("reconciler.service.time.time", return_value=105):
                 with self.assertRaisesRegex(ValueError, "fresh independent evidence"):
                     plan(db, revision, item, "session")
+
+    def test_missing_or_held_external_admission_blocks_dispatch(self):
+        item = spec()
+        item["gates"]["session"]["correction"] = "terminate-session"
+        with tempfile.TemporaryDirectory() as folder, Ledger(Path(folder) / "state") as db:
+            revision = db.register(item)
+            db.record(revision, "observation", report(state=True, measurement="pg-session"))
+            permit = Path(folder) / "permit.json"
+            config = {"correction": {"admission_file": str(permit), "source": "corrector", "argv": [],
+                                     "allow": [{"kind": "terminate-session", "binding": binding(item, "session")}]}}
+            with patch("reconciler.service.time.time", return_value=105):
+                action = plan(db, revision, item, "session")
+                with patch("reconciler.service.invoke") as worker:
+                    for body in (None, '{"admitted": false}', '{"admitted": 1}', "invalid"):
+                        if body is not None:
+                            permit.write_text(body)
+                        with self.assertRaisesRegex(ValueError, "correction held"):
+                            dispatch(db, config, action)
+                    worker.assert_not_called()
+                    self.assertEqual(db.events(action=action)[-1]["kind"], "requested")
+
+    def test_automatic_cycle_reports_hold_without_planning(self):
+        item = spec()
+        item["gates"]["session"]["correction"] = "terminate-session"
+        with tempfile.TemporaryDirectory() as folder, Ledger(Path(folder) / "state") as db:
+            revision = db.register(item)
+            db.record(revision, "observation", report(state=True, measurement="pg-session"))
+            config = {"correction": {"admission_file": str(Path(folder) / "missing"),
+                                     "source": "corrector", "argv": [],
+                                     "allow": [{"kind": "terminate-session", "binding": binding(item, "session")}]}}
+            with (patch("reconciler.cli.observe"), patch("reconciler.cli.plan") as planner,
+                  patch("reconciler.service.time.time", return_value=105)):
+                cycle = run_cycle(db, config, probes=False, auto=True)
+            planner.assert_not_called()
+            self.assertEqual(cycle["actions"][0]["status"], "not-requested")
+            self.assertIn("correction held", cycle["actions"][0]["reason"])
+            self.assertEqual(cycle["assessments"][0]["effective"], "exercisable")

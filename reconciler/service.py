@@ -171,6 +171,17 @@ def correction_events(db, action):
     return events
 
 
+def require_admission(policy):
+    if "admission_file" not in policy:
+        return
+    try:
+        admission = json.loads(Path(policy["admission_file"]).read_text())
+    except (OSError, TypeError, ValueError):
+        admission = None
+    require(admission == {"admitted": True} and admission["admitted"] is True,
+            "correction held: independent recovery admission missing")
+
+
 def authorize(config, request):
     policy = config.get("correction")
     allowed = policy and any(
@@ -178,6 +189,7 @@ def authorize(config, request):
         for rule in policy.get("allow", [])
     )
     require(allowed, "independent correction authorization missing")
+    require_admission(policy)
     return policy
 
 
@@ -201,6 +213,7 @@ def dispatch(db, config, action):
         db.record(revision, "cancelled", {"reason": "fresh-preflight-did-not-confirm-target"}, action)
         return "cancelled"
 
+    require_admission(policy)
     db.record(revision, "dispatching", {"request_id": action, "source": policy["source"]}, action)
     try:
         reply = invoke(policy["argv"], dict(request["binding"], mode="correct", request_id=action))

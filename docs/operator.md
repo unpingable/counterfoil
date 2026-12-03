@@ -163,6 +163,46 @@ surviving producer before relying on any retained output. Joint evidence
 describes its capture instant and grants no continuing validity, present issuer
 legitimacy, or corrective authority.
 
+#### PostgreSQL enforcement-backed captures
+
+[The PostgreSQL joint policy](../deploy/postgresql-joint.sql) is an opt-in
+enforcement boundary for a named operation. Its exercise function returns the
+protected value only when every gate in the selected path is open for the
+authenticated application role. The policy table stays private. Grant the
+application only schema usage and function execution for
+`counterfoil_joint.exercise(jsonb,integer)`. Give a separate observer
+schema usage and execution for `counterfoil_joint.capture(jsonb)` and
+access to `pg_control_system()` for instance identification. Bind the exact
+application and observer login roles in each policy row. Keep other routes
+to the protected value outside the claimed envelope.
+
+Configure the joint observer as `mode: joint`, `kind: pg-joint`, with
+`backend.dsn` for the observer and the exact joint binding in `allow`.
+Use the pinned PostgreSQL postmaster identity for the coordinator. A
+capture reads one policy row and holds a row lock against updates and
+deletion while assigning the capture timestamp and sequence. The same row
+drives native exercise decisions. Evidence applies to that row and capture
+instant. It gives no coverage for unrelated database privileges or
+enforcement systems.
+
+### Hold corrective dispatch during rollback recovery
+
+Set `correction.admission_file` to an operator-maintained file outside the
+orchestrator and native receipt rollback sets. With that setting, only the
+exact JSON document `{"admitted": true}` permits dispatch. Missing, malformed,
+or negative admission holds the action. Automated cycles report the hold
+before planning another action. Counterfoil rechecks the file after preflight.
+Keep this admission separate from the native guard. The file check is not
+atomic with the native operation.
+
+Withdraw admission before restarting a corrective workflow on restored
+state. If an independently retained receipt exists, use it for the exact
+request and keep request acceptance separate from effect verification. When
+both histories are gone, record a pending obligation for the unknown prior
+dispatch and reassess the current target. Fresh absence can establish a
+current postcondition. It cannot establish which history occurred. Keep
+dispatch held until the independent authority admits it again.
+
 ## Constellation consumption
 
 The supported interface is the versioned `authority.assessment.v1` JSON returned by `show` and each assessment in `run`. The `metrics` command re-evaluates freshness when it produces Prometheus output for a node exporter textfile collector. An operator can schedule the projection with an atomic rename and consume it through existing node exporter and vmalert paths:

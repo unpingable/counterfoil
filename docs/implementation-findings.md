@@ -137,3 +137,31 @@ pin the reducer and recovery claims for the selected identities and transitions.
 The producer operator owns the coordination contract and any decision to admit
 a real enforcer. A native qualification run must still establish that contract
 for its own enforcement and rollback domains.
+
+### Native PostgreSQL enforcement and recovery
+
+The [native PostgreSQL drill](../experiments/postgresql-recovery/README.md)
+ran with a separate application role and native observation and correction
+roles. The application function enforced its path gates over a single policy
+row. During an uncommitted gate change, the joint observer waited on the row
+lock and captured the committed state. The application then refused both
+alternative paths and Counterfoil reported joint closure. The claim applies
+to the dedicated policy row at the capture instant.
+
+The native corrective worker terminated an actual fixture backend and
+committed its PostgreSQL receipt. The orchestrator lost the response.
+Separate observer and correction TCP relay cuts demonstrated refusal with
+insufficient preflight, uncertainty when the correction channel failed, and
+verification only after independent observation recovered. The original
+fixture startup failed on the cluster's SQL_ASCII encoding. The offline
+UTF-8 replay passed.
+
+The rollback replay restored an actual orchestrator SQLite backup and returned
+the native receipt table to its earlier empty state. An independent receipt
+preserved proof that the exact request was accepted. After discarding that
+witness, the normalized visible state was the same as a prepared but
+undispatched action whose session ended naturally. The admission file held
+correction in both rollback variants. Without surviving history, the drill
+retained a pending obligation and made no causal finding. The normalized view
+covers the ledger action state, native receipt count, and effective assessment.
+It does not claim equivalence of server logs or the full cluster image.
