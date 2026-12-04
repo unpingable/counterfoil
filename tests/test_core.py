@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from reconciler.core import Ledger, assess
+from counterfoil.core import Ledger, assess
 
 KEY = {"grant": "g", "generation": "C0", "operation": "write", "scope": "test"}
 TARGET = dict(KEY, gate="session", instance="pg/1")

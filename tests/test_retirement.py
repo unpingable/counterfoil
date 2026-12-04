@@ -3,9 +3,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from reconciler.cli import run_cycle
-from reconciler.core import Ledger
-from reconciler.retirement import retirement
+from counterfoil.cli import run_cycle
+from counterfoil.core import Ledger
+from counterfoil.retirement import retirement
 from test_core import report, spec
 
 
@@ -16,7 +16,7 @@ class RetirementTest(unittest.TestCase):
         })
         with tempfile.TemporaryDirectory() as directory, Ledger(Path(directory) / "ledger") as db:
             revision = db.register(declaration)
-            with patch("time.time", return_value=105), patch("reconciler.cli.observe"):
+            with patch("time.time", return_value=105), patch("counterfoil.cli.observe"):
                 db.record(revision, "observation", report(state=True))
                 initial = retirement(db, "g", "C0", start=True)
                 self.assertEqual(initial["current"]["state"], "unestablished")
@@ -27,7 +27,7 @@ class RetirementTest(unittest.TestCase):
                 self.assertEqual(result["current"]["state"], "sampled-closure-in-declared-scope")
                 run_cycle(db, {}, probes=False, auto=False)
                 self.assertEqual(sum(e["kind"] == "retirement-transition" for e in db.events(revision)), 1)
-            with patch("time.time", return_value=116), patch("reconciler.cli.observe"):
+            with patch("time.time", return_value=116), patch("counterfoil.cli.observe"):
                 followup = run_cycle(db, {}, probes=False, auto=False)["retirements"][0]
                 self.assertEqual(followup["current"]["state"], "unestablished")
                 self.assertEqual(followup["baseline"], initial["baseline"])

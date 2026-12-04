@@ -52,3 +52,6 @@ jobs:
           "$bin/counterfoil" --db "$state" impact demo-db/C0 --format text | grep 'Retirement: unestablished'
           "$bin/counterfoil" --db "$state" retirement demo-db/C0 --start --format text | grep 'Retirement: unestablished'
           "$bin/counterfoil-worker" --help
+          "$bin/python" -c 'import counterfoil; import importlib.util; assert importlib.util.find_spec("reconciler") is None'
+          test ! -e "$bin/authority"
+          test ! -e "$bin/authority-worker"

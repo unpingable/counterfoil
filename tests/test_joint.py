@@ -5,8 +5,8 @@ import tempfile
 import time
 import unittest
 
-from reconciler.core import Ledger, assess, joint_binding, validate_spec
-from reconciler.service import observe, status
+from counterfoil.core import Ledger, assess, joint_binding, validate_spec
+from counterfoil.service import observe, status
 from test_core import report, spec
 
 
@@ -73,7 +73,7 @@ class JointTest(unittest.TestCase):
             capture = Path(folder) / "capture.json"
             worker.write_text(json.dumps({"mode": "joint", "kind": "file-joint", "source": "coordinator",
                                           "allow": [request], "backend": {"file": str(capture)}}))
-            config = {"sources": {"coordinator": {"argv": [sys.executable, "-m", "reconciler.worker",
+            config = {"sources": {"coordinator": {"argv": [sys.executable, "-m", "counterfoil.worker",
                                                            str(worker)]}}}
             revision = db.register(item)
             original = {"binding": request, "instance": "control/1", "sequence": 1,

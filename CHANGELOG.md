@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.1.0a2 — release candidate on main
+## 0.1.0a3 — naming cleanup
+
+- Move the internal Python package to `counterfoil`.
+- Install only the `counterfoil` and `counterfoil-worker` commands.
+- Keep deployed service names and metrics stable. See
+  [the migration notes](docs/naming.md).
+
+## 0.1.0a2 — published prerelease
 
 - Follow a retirement from a recorded baseline through periodic observation.
   Reports distinguish remaining exposure, unavailable evidence, and sampled
@@ -14,8 +21,8 @@
 - Add human-readable impact, a disposable Redis walkthrough, and a short
   first-run guide.
 
-The candidate does not replace the published alpha. Redis and PostgreSQL
-replays and the qualified limits are recorded in the
+[Release artifacts and checksums](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a2).
+Redis and PostgreSQL replays and the qualified limits are recorded in the
 [implementation findings](docs/implementation-findings.md).
 
 ## 0.1.0a1 — published prerelease

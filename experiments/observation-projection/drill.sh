@@ -16,7 +16,7 @@ cd /src
 export PYTHONPATH=/src
 mkdir -p /tmp/authority/{text,tsdb}
 cd /tmp/authority
-trap 'code=$?; if (( code )); then for log in exporter.log prometheus.log alertmanager.log receiver.log text/authority.prom; do if [[ -f "$log" ]]; then tail -20 "$log"; fi; done; if [[ -x ./authority ]]; then ./authority --db state history dogfood-redis C0 read disposable; fi; fi' EXIT
+trap 'code=$?; if (( code )); then for log in exporter.log prometheus.log alertmanager.log receiver.log text/authority.prom; do if [[ -f "$log" ]]; then tail -20 "$log"; fi; done; if [[ -x ./counterfoil-demo ]]; then ./counterfoil-demo --db state history dogfood-redis C0 read disposable; fi; fi' EXIT
 
 redis-server --bind 127.0.0.1 --port 16379 --save "" --appendonly no --daemonize yes
 redis-cli -p 16379 ACL SETUSER reader on +get '~marker' >/dev/null
@@ -34,17 +34,17 @@ grant = dict(key, intended="active", subject="reader", paths=[["policy"]],
                                     target=binding["target"])))
 worker = dict(source="redis", mode="observe", kind="redis-acl",
               backend=dict(url="redis://127.0.0.1:16379"), allow=[binding])
-config = dict(sources=dict(redis=dict(argv=["python3", "-m", "reconciler.worker",
+config = dict(sources=dict(redis=dict(argv=["python3", "-m", "counterfoil.worker",
                                             "/tmp/authority/worker.json"])))
 for name, data in (("grant", grant), ("worker", worker), ("config", config)):
     Path(name + ".json").write_text(json.dumps(data))
 PY
-cat > authority <<'SH'
+cat > counterfoil-demo <<'SH'
 #!/bin/sh
-exec python3 -m reconciler.cli "$@"
+exec python3 -m counterfoil.cli "$@"
 SH
-chmod +x authority
-./authority --db state register grant.json
+chmod +x counterfoil-demo
+./counterfoil-demo --db state register grant.json
 cat > prometheus.yml <<'YAML'
 global:
   scrape_interval: 1s
@@ -148,8 +148,8 @@ verify unresolved AuthorityObservationUnresolved
 redis-server --bind 127.0.0.1 --port 16379 --save "" --appendonly no --daemonize yes
 redis-cli -p 16379 ACL SETUSER reader on +get '~marker' >/dev/null
 observe
-./authority --db state show dogfood-redis C0 read disposable
-./authority --db state show dogfood-redis C0 read disposable | python3 -c '
+./counterfoil-demo --db state show dogfood-redis C0 read disposable
+./counterfoil-demo --db state show dogfood-redis C0 read disposable | python3 -c '
 import json,sys
 result=json.load(sys.stdin)
 assert result["gates"]["policy"]["sources"]["redis"] == "wrong-instance", result

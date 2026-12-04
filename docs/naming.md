@@ -1,20 +1,20 @@
 # Names and compatibility
 
-Use `counterfoil` and `counterfoil-worker` in new operator instructions.
-The distribution is named `counterfoil`. The published wheel and development
-builds also install `authority` and `authority-worker` as compatibility aliases
-for existing invocations. Install in a dedicated virtual environment to avoid
-executable collisions with another tool.
+Starting with 0.1.0a3, Counterfoil installs two commands, `counterfoil` and
+`counterfoil-worker`, under the `counterfoil` Python namespace. The older
+`authority` and `authority-worker` console aliases and the generic `reconciler`
+module paths were available in alpha 1 and alpha 2.
 
-The internal Python namespace remains `reconciler` in alpha 2. It is a generic
-name and may collide if installed alongside an unrelated distribution that
-owns the same top-level package. The supported interfaces are the CLI and
-versioned outputs. An import or module-entry-point migration would also
-affect existing replay scripts, so it should have an explicit migration
-and compatibility test before changing the package layout.
+When preparing a separate installation of alpha 3, replace old command
+names in scripts and worker `argv` arrays. A script using
+`python -m reconciler.worker` can invoke `counterfoil-worker` or
+`python -m counterfoil.worker` in the new environment. The same applies
+to `reconciler.cli` and `counterfoil.cli`. The CLI and versioned outputs
+are the supported interfaces.
 
-The packaged systemd unit filenames, service account, state paths, metric
-names, and `authority.*` JSON schema identifiers remain stable across this
-alpha. Changing them in place can leave duplicate timers, orphaned state,
-or broken scrape selectors and parsers. The [deployment guide](deployment.md)
-uses the primary Counterfoil executable within those existing units.
+The deployed systemd unit filenames, service account, state paths, metric
+names, and `authority.*` JSON schema identifiers retain their established
+names. The packaged unit invokes `counterfoil`. When preparing an upgrade,
+inspect any locally maintained wrapper or forced command for old module
+paths, and verify it before restarting the service. The old releases
+remain available for existing installations.

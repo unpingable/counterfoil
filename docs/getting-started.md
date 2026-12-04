@@ -6,11 +6,11 @@ optional client packages.
 
 ## Install the published alpha
 
-The published version is [0.1.0a1](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a1).
+This guide installs [0.1.0a3](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a3).
 Run this in a fresh directory:
 
 ```sh
-version=0.1.0a1
+version=0.1.0a3
 base="https://github.com/unpingable/counterfoil/releases/download/v$version"
 wheel="counterfoil-$version-py3-none-any.whl"
 curl -fsSLO "$base/$wheel"
@@ -21,8 +21,10 @@ python3 -m venv .venv
 .venv/bin/counterfoil --help
 ```
 
-Use the released wheel for the alpha 1 commands. The retirement watch shown
-below is on the development branch and in the 0.1.0a2 release candidate.
+The [alpha 1](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a1)
+and [alpha 2](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a2)
+releases remain available. See [naming and compatibility](naming.md) if you
+have scripts from either release.
 
 ## Try the development checkout
 

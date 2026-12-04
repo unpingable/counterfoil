@@ -7,11 +7,11 @@ from tempfile import TemporaryDirectory
 
 import redis
 
-from reconciler.core import Ledger
-from reconciler.discovery import inventory_binding
-from reconciler.impact import impact, render_text
-from reconciler.retirement import render_retirement, retirement
-from reconciler.service import binding, observe
+from counterfoil.core import Ledger
+from counterfoil.discovery import inventory_binding
+from counterfoil.impact import impact, render_text
+from counterfoil.retirement import render_retirement, retirement
+from counterfoil.service import binding, observe
 
 
 def main():
@@ -36,7 +36,7 @@ def main():
             path = Path(directory) / (name + ".json")
             path.write_text(json.dumps({"source": name, "mode": mode, "kind": kind,
                                         "allow": [request], "backend": backend}))
-            config["sources"][name] = {"argv": [sys.executable, "-m", "reconciler.worker", str(path)],
+            config["sources"][name] = {"argv": [sys.executable, "-m", "counterfoil.worker", str(path)],
                                        "probe": mode == "probe"}
         with Ledger(Path(directory) / "state") as db:
             revision = db.register(item)

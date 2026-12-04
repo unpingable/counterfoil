@@ -1,9 +1,10 @@
 # Release preparation
 
-The [published 0.1.0a1 prerelease](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a1)
-remains the installation target for that version. The current development
-tree declares 0.1.0a2 and is the candidate for the next alpha. See the
-[changelog](../CHANGELOG.md) for the difference in supported behavior.
+The [release history](https://github.com/unpingable/counterfoil/releases)
+contains the published prereleases. See the [changelog](../CHANGELOG.md)
+for the differences between versions. Routine reviewed alpha increments can
+be published using this procedure. Live deployment has its own approval and
+verification.
 
 Build the distribution from a clean checkout of the intended revision:
 
@@ -47,5 +48,5 @@ outside the checkout, and repeat using a wheel built from the source
 distribution. Review the release notes against the actual executed evidence.
 Record the revision and checksums alongside the proposed prerelease.
 
-Publication is a separate decision. Use a new prerelease tag for the approved
-revision and preserve existing tags and assets.
+Publish the reviewed revision under a new prerelease tag. Preserve the
+existing tags and assets. A release does not upgrade a live installation.

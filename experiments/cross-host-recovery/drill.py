@@ -7,8 +7,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from reconciler.core import Ledger
-from reconciler.service import binding, dispatch, observe, plan, recover, verify
+from counterfoil.core import Ledger
+from counterfoil.service import binding, dispatch, observe, plan, recover, verify
 
 
 WORKER = """

@@ -6,7 +6,7 @@ work=$(mktemp -d)
 unit=authority-timer-drill-${work##*.}
 cleanup() {
     systemctl --user stop "$unit.timer" "$unit.service" 2>/dev/null || true
-    rm -f -- "$work"/{authority,config.json,grant.json,ledger,ledger.lock}
+    rm -f -- "$work"/{counterfoil-demo,config.json,grant.json,ledger,ledger.lock}
     if [[ -d "$work/text" ]]; then
         rm -f -- "$work/text/authority.prom"
         rmdir -- "$work/text"
@@ -16,20 +16,20 @@ cleanup() {
 trap cleanup EXIT
 export PYTHONPATH="$source_dir"
 mkdir "$work/text"
-cat > "$work/authority" <<'SH'
+cat > "$work/counterfoil-demo" <<'SH'
 #!/bin/sh
-exec python3 -m reconciler.cli "$@"
+exec python3 -m counterfoil.cli "$@"
 SH
-chmod 0700 "$work/authority"
+chmod 0700 "$work/counterfoil-demo"
 printf '{"sources":{}}\n' > "$work/config.json"
 cat > "$work/grant.json" <<'JSON'
 {"grant":"timer-fixture","generation":"C0","operation":"read","scope":"disposable","subject":"fixture","intended":"active","paths":[["observe"]],"coverage":{"complete":true,"envelope":"timer fixture"},"gates":{"observe":{"instance":"fixture","sources":["missing"],"max_age":30}}}
 JSON
-"$work/authority" --db "$work/ledger" register "$work/grant.json"
+"$work/counterfoil-demo" --db "$work/ledger" register "$work/grant.json"
 systemd-run --user --unit="$unit" --on-active=1s --on-unit-inactive=2s \
     --timer-property=AccuracySec=100ms --property=Type=oneshot \
     --setenv="PYTHONPATH=$source_dir" --setenv=PYTHONDONTWRITEBYTECODE=1 \
-    "$source_dir/deploy/authority-observe" "$work/authority" "$work/ledger" "$work/config.json" "$work/text"
+    "$source_dir/deploy/authority-observe" "$work/counterfoil-demo" "$work/ledger" "$work/config.json" "$work/text"
 python3 - "$work/text/authority.prom" <<'PYTHON'
 from pathlib import Path
 import sys

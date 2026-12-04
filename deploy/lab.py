@@ -20,9 +20,9 @@ import redis
 
 sys.path.insert(0, "/src/experiments/postgres-session-retirement")
 from experiment import daemon, reserve_port, vault_request, wait_for
-from reconciler.worker import PG_INSTANCE, PG_PRESENT
-from reconciler.core import KEY_FIELDS
-from reconciler.service import binding
+from counterfoil.worker import PG_INSTANCE, PG_PRESENT
+from counterfoil.core import KEY_FIELDS
+from counterfoil.service import binding
 
 PG, VAULT, REDIS, OBS, PROBE, FIX, ISSUER, CLIENT = range(21001, 21009)
 LAB_PYTHON = sys.executable
@@ -70,7 +70,7 @@ class Lab:
     def __init__(self, directory, stack):
         self.root = directory
         self.stack = stack
-        self.prefix = [LAB_PYTHON, "-m", "reconciler.cli"]
+        self.prefix = [LAB_PYTHON, "-m", "counterfoil.cli"]
         self.ledger = directory / "ledger.db"
         directory.chmod(0o711)
 
@@ -194,7 +194,7 @@ class Lab:
         conf = put(self.root / (name + ".json"), {
             "mode": mode, "kind": kind, "source": name, "backend": backend, "allow": allow,
         }, uid)
-        return as_uid(uid) + [LAB_PYTHON, "-m", "reconciler.worker", str(conf)]
+        return as_uid(uid) + [LAB_PYTHON, "-m", "counterfoil.worker", str(conf)]
 
     def cli(self, config, command, *args, check=True, db=None):
         argv = self.prefix + ["--db", str(db or self.ledger)]

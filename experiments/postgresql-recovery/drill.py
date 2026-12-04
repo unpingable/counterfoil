@@ -14,9 +14,9 @@ import time
 import psycopg
 from psycopg.types.json import Jsonb
 
-from reconciler.core import Ledger, joint_binding
-from reconciler.service import binding, dispatch, observe, plan, status, verify
-from reconciler.worker import PG_INSTANCE, handle
+from counterfoil.core import Ledger, joint_binding
+from counterfoil.service import binding, dispatch, observe, plan, status, verify
+from counterfoil.worker import PG_INSTANCE, handle
 
 ROOT = Path(__file__).resolve().parents[2]
 PORT = 15439
@@ -61,7 +61,7 @@ def source(folder, name, mode, kind, request, user, port=PORT):
     path = folder / (name + ".json")
     path.write_text(json.dumps({"source": name, "mode": mode, "kind": kind,
                                 "allow": [request], "backend": {"dsn": dsn(user, port)}}))
-    return [sys.executable, "-m", "reconciler.worker", str(path)]
+    return [sys.executable, "-m", "counterfoil.worker", str(path)]
 
 
 def native_joint(admin, folder, instance):

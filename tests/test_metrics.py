@@ -1,6 +1,6 @@
 import unittest
 
-from reconciler.metrics import render
+from counterfoil.metrics import render
 
 
 class ProjectionTest(unittest.TestCase):

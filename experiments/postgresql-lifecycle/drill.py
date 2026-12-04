@@ -8,10 +8,10 @@ from tempfile import TemporaryDirectory
 
 import psycopg
 
-from reconciler.core import Ledger
-from reconciler.discovery import PG_INSTANCE, inventory_binding
-from reconciler.impact import impact, render_text
-from reconciler.service import binding, observe
+from counterfoil.core import Ledger
+from counterfoil.discovery import PG_INSTANCE, inventory_binding
+from counterfoil.impact import impact, render_text
+from counterfoil.service import binding, observe
 
 
 ADMIN = "host=127.0.0.1 port=15439 dbname=postgres user=postgres"
@@ -51,7 +51,7 @@ def main():
             path = Path(directory) / (name + ".json")
             path.write_text(json.dumps({"source": name, "mode": mode, "kind": kind,
                                         "allow": [request], "backend": backend}))
-            config["sources"][name] = {"argv": [sys.executable, "-m", "reconciler.worker", str(path)],
+            config["sources"][name] = {"argv": [sys.executable, "-m", "counterfoil.worker", str(path)],
                                        "probe": mode == "probe"}
         with Ledger(Path(directory) / "state") as db:
             revision = db.register(item)

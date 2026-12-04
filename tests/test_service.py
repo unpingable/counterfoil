@@ -3,9 +3,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from reconciler.cli import run_cycle
-from reconciler.core import Ledger
-from reconciler.service import binding, dispatch, observe, plan, recover, status, verify
+from counterfoil.cli import run_cycle
+from counterfoil.core import Ledger
+from counterfoil.service import binding, dispatch, observe, plan, recover, status, verify
 from test_core import report, spec
 
 
@@ -20,7 +20,7 @@ class ActionTest(unittest.TestCase):
             }}
             path = Path(folder) / "ledger"
             notice = binding(item, "session")
-            with Ledger(path) as database, patch("reconciler.service.time.time", return_value=105):
+            with Ledger(path) as database, patch("counterfoil.service.time.time", return_value=105):
                 revision = database.register(item)
                 database.record(revision, "observation", report(state=True, measurement="pg-session"))
                 action = plan(database, revision, item, "session")
@@ -33,7 +33,7 @@ class ActionTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     dispatch(database, policy, action)
                 reply = {"source": "observer", "binding": notice, "state": False, "actual_instance": "pg/1", "measurement": "pg-session"}
-                with patch("reconciler.service.invoke", return_value=reply) as worker:
+                with patch("counterfoil.service.invoke", return_value=reply) as worker:
                     self.assertEqual(verify(database, policy, action), "observed-effective")
                     self.assertEqual(worker.call_args.args[0], ["inspect"])
                 self.assertEqual(database.events(action=action)[-1]["data"]["attribution"], "unestablished")
@@ -47,12 +47,12 @@ class ActionTest(unittest.TestCase):
                 "allow": [{"kind": "terminate-session", "binding": binding(item, "session")}],
             }}
             with Ledger(Path(folder) / "ledger") as database, patch(
-                "reconciler.service.time.time", return_value=105
+                "counterfoil.service.time.time", return_value=105
             ):
                 revision = database.register(item)
                 database.record(revision, "observation", report(state=True, measurement="pg-session"))
                 action = plan(database, revision, item, "session")
-                with patch("reconciler.service.invoke") as worker:
+                with patch("counterfoil.service.invoke") as worker:
                     self.assertEqual(dispatch(database, config, action), "cancelled")
                     worker.assert_not_called()
 
@@ -63,7 +63,7 @@ class ObservationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, Ledger(Path(folder) / "state") as db:
             revision = db.register(item)
             db.record(revision, "observation", report(state=True))
-            with patch("reconciler.service.time.time", return_value=105):
+            with patch("counterfoil.service.time.time", return_value=105):
                 self.assertEqual(status(db, revision, item)["effective"], "exercisable")
                 observe(db, revision, item, {})
                 result = status(db, revision, item)
@@ -77,7 +77,7 @@ class ObservationTest(unittest.TestCase):
             revision = db.register(item)
             db.record(revision, "observation", report(state=True, measurement="pg-session"))
             db.record(revision, "observation", report(state=None, observed_at=103))
-            with patch("reconciler.service.time.time", return_value=105):
+            with patch("counterfoil.service.time.time", return_value=105):
                 with self.assertRaisesRegex(ValueError, "fresh independent evidence"):
                     plan(db, revision, item, "session")
 
@@ -90,9 +90,9 @@ class ObservationTest(unittest.TestCase):
             permit = Path(folder) / "permit.json"
             config = {"correction": {"admission_file": str(permit), "source": "corrector", "argv": [],
                                      "allow": [{"kind": "terminate-session", "binding": binding(item, "session")}]}}
-            with patch("reconciler.service.time.time", return_value=105):
+            with patch("counterfoil.service.time.time", return_value=105):
                 action = plan(db, revision, item, "session")
-                with patch("reconciler.service.invoke") as worker:
+                with patch("counterfoil.service.invoke") as worker:
                     for body in (None, '{"admitted": false}', '{"admitted": 1}', "invalid"):
                         if body is not None:
                             permit.write_text(body)
@@ -110,8 +110,8 @@ class ObservationTest(unittest.TestCase):
             config = {"correction": {"admission_file": str(Path(folder) / "missing"),
                                      "source": "corrector", "argv": [],
                                      "allow": [{"kind": "terminate-session", "binding": binding(item, "session")}]}}
-            with (patch("reconciler.cli.observe"), patch("reconciler.cli.plan") as planner,
-                  patch("reconciler.service.time.time", return_value=105)):
+            with (patch("counterfoil.cli.observe"), patch("counterfoil.cli.plan") as planner,
+                  patch("counterfoil.service.time.time", return_value=105)):
                 cycle = run_cycle(db, config, probes=False, auto=True)
             planner.assert_not_called()
             self.assertEqual(cycle["actions"][0]["status"], "not-requested")

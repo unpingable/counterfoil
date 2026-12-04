@@ -2,7 +2,7 @@ import sys
 import unittest
 from unittest.mock import MagicMock, patch
 
-from reconciler.worker import redis_acl
+from counterfoil.worker import redis_acl
 
 
 class RedisAclTest(unittest.TestCase):
@@ -25,7 +25,7 @@ class RedisAclTest(unittest.TestCase):
                     self.assertEqual(redis_acl({"url": "redis://localhost"}, request), ("instance", expected))
 
     def test_redis_probe_catches_authentication_failure_on_first_command(self):
-        from reconciler.worker import redis_probe
+        from counterfoil.worker import redis_probe
 
         class AuthFailed(Exception):
             pass

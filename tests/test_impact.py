@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from reconciler.cli import main
-from reconciler.core import Ledger
-from reconciler.impact import impact
+from counterfoil.cli import main
+from counterfoil.core import Ledger
+from counterfoil.impact import impact
 from test_core import KEY, spec
 
 

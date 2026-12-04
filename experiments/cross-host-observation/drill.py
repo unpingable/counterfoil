@@ -11,8 +11,8 @@ import re
 import tarfile
 import time
 
-from reconciler.core import Ledger
-from reconciler.service import binding, observe, status
+from counterfoil.core import Ledger
+from counterfoil.service import binding, observe, status
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("worker_host", help="SSH host with a pinned host key and approved access")
@@ -30,7 +30,7 @@ remote_dir = remote('mktemp -d "$HOME/authority-cross-host.XXXXXX"').decode().st
 if not re.fullmatch(r"/[^\n]+/authority-cross-host\.[a-zA-Z0-9]+", remote_dir):
     raise SystemExit("unexpected remote fixture path")
 quoted = shlex.quote(remote_dir)
-files = ("reconciler/__init__.py", "reconciler/core.py", "reconciler/worker.py")
+files = ("counterfoil/__init__.py", "counterfoil/core.py", "counterfoil/discovery.py", "counterfoil/worker.py")
 try:
     stream = BytesIO()
     with tarfile.open(fileobj=stream, mode="w") as archive:
@@ -46,7 +46,7 @@ try:
         remote(f"umask 077; cat > {quoted}/witness.next && mv {quoted}/witness.next {quoted}/witness.json",
                input=json.dumps(data).encode())
 
-    command = f"cd {quoted} && PYTHONDONTWRITEBYTECODE=1 python3 -m reconciler.worker config.json"
+    command = f"cd {quoted} && PYTHONDONTWRITEBYTECODE=1 python3 -m counterfoil.worker config.json"
     with TemporaryDirectory(prefix="authority-cross-host-") as folder:
         path = Path(folder) / "state"
         with Ledger(path) as db:
@@ -72,4 +72,4 @@ try:
         cycle(command, "exercisable", "open")
 finally:
     names = (*files, "config.json", "witness.json", "witness.next")
-    remote(f"cd {quoted} && rm -f -- " + " ".join(names) + f" && rmdir reconciler 2>/dev/null; cd / && rmdir {quoted}")
+    remote(f"cd {quoted} && rm -f -- " + " ".join(names) + f" && rmdir counterfoil 2>/dev/null; cd / && rmdir {quoted}")

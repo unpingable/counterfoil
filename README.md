@@ -37,20 +37,20 @@ despite the old credential's fresh-access probe being rejected.
 
 ## Install
 
-[0.1.0a1 is the published alpha](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a1).
+[Download the current alpha](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a3).
 Install on Linux with Python 3.12 or newer:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install 'https://github.com/unpingable/counterfoil/releases/download/v0.1.0a1/counterfoil-0.1.0a1-py3-none-any.whl'
+.venv/bin/python -m pip install 'https://github.com/unpingable/counterfoil/releases/download/v0.1.0a3/counterfoil-0.1.0a3-py3-none-any.whl'
 .venv/bin/counterfoil --help
 ```
 
-The published wheel supports declarations, scoped observations, history,
-declared impact analysis, and metrics. **`main` is the unpublished 0.1.0a2
-candidate** and includes the retirement watch and expanded discovery in the
-demo. See [getting started](docs/getting-started.md) for checksum verification,
-development installation, and a backend-free first command.
+The [alpha 1](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a1)
+and [alpha 2](https://github.com/unpingable/counterfoil/releases/tag/v0.1.0a2)
+artifacts remain available. See [getting started](docs/getting-started.md) for
+checksum verification, development installation, and a backend-free first
+command.
 
 ## Operate Counterfoil
 
